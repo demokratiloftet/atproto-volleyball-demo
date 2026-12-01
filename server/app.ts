@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
 import { pdsStatus } from "./pds.ts";
-import { listAnnouncements } from "./announcements.ts";
+import { listAnnouncements } from "./routes/announcements.ts";
 
 export function createApp(
   options: {
