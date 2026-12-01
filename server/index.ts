@@ -9,6 +9,7 @@ const server = createApp({
   pdsUrl: process.env.PDS_URL,
   appName: process.env.APP_NAME,
   revision: process.env.APP_REVISION,
+  announcementsRepo: process.env.ANNOUNCEMENTS_REPO,
 });
 
 server.listen(port, host, () =>

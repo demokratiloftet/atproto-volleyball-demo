@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
 import { pdsStatus } from "./pds.ts";
+import { listAnnouncements } from "./announcements.ts";
 
 export function createApp(
   options: {
@@ -9,6 +10,7 @@ export function createApp(
     appName?: string;
     revision?: string;
     pdsUrl?: string;
+    announcementsRepo?: string;
   } = {},
 ) {
   const publicDir = resolve(options.publicDir ?? "dist/client");
@@ -44,6 +46,18 @@ export function createApp(
 
       if (url.pathname === "/api/pds") {
         json(200, await pdsStatus(options.pdsUrl));
+        return;
+      }
+
+      if (url.pathname === "/api/announcements") {
+        try {
+          json(
+            200,
+            await listAnnouncements(options.pdsUrl, options.announcementsRepo),
+          );
+        } catch {
+          json(502, { error: "Could not reach the PDS" });
+        }
         return;
       }
 
