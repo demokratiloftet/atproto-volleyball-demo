@@ -1,6 +1,6 @@
 # Security and maintenance
 
-This starter is a template for new AT Protocol apps. Tests use synthetic data. A passing audit is not a guarantee of security.
+This is the pilot app for NM Regionlag Volleyball 2027. Tests use synthetic data. A passing audit is not a guarantee of security.
 
 Do not commit secrets, credentials, personal data or production configuration.
 
@@ -12,6 +12,6 @@ Report suspected vulnerabilities privately to a repository maintainer. Do not in
 
 - Keep environment files, signing keys and databases out of Git and Docker build contexts.
 - Run the README checks before merging. CI tests changes and scans the full Git history for secrets. Dependencies and GitHub Actions are checked weekly by Dependabot.
-- Starter template apps should not be deployed to production without first being configured and reviewed. Replace defaults before deploying.
+- Do not deploy the app for the pilot without first configuring and reviewing it. Replace defaults before deploying.
 
-See the README for how to configure and run this starter.
+See the README for how to configure and run the app.

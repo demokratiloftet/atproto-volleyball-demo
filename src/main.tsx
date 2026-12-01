@@ -7,14 +7,14 @@ type PdsState = "loading" | "available" | "unavailable" | "not-configured";
 function App() {
   const [pds, setPds] = useState<PdsState>("loading");
   const [announcements, setAnnouncements] = useState<
-    { uri: string; text: string; createdAt: string }[] | null
+    { uri: string; text: string; createdAt: string }[] | "error" | null
   >(null);
 
   useEffect(() => {
     fetch("/api/announcements")
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then(setAnnouncements)
-      .catch(() => setAnnouncements([]));
+      .catch(() => setAnnouncements("error"));
   }, []);
 
   useEffect(() => {
@@ -29,16 +29,16 @@ function App() {
 
   return (
     <main>
-      <h1>AT Protocol starter</h1>
-      <p>
-        Your app is running. Edit <code>src/main.tsx</code> to get started.
-      </p>
+      <h1>NM Regionlag Volleyball 2027</h1>
+      <p>15.-17. januar 2027, Fjellhamarhallen</p>
       <p className="status">
         PDS: <strong>{pds}</strong>
-      </p>{" "}
+      </p>
       <h2>Kunngjøringer</h2>
       {announcements === null ? (
         <p>Laster…</p>
+      ) : announcements === "error" ? (
+        <p>Kunne ikke hente kunngjøringer. Prøv igjen senere.</p>
       ) : announcements.length === 0 ? (
         <p>Ingen kunngjøringer ennå.</p>
       ) : (

@@ -1,6 +1,8 @@
 // Reusable: no imports from the app, no app-specific names.
 // Candidate for extraction into a toolkit component.
 
+// Returns the first page only (up to `limit`, default 50).
+// TODO: follow `cursor` when a collection can hold more than one page.
 export async function listRecords<T>(options: {
   pdsUrl: string;
   repo: string;

@@ -1,57 +1,85 @@
-# atproto-starter
+# atproto-volleyball-demo
 
-A minimal starter for building an AT Protocol app with Node and React.
+The pilot app for **NM Regionlag Volleyball 2027** (15–17 January 2027, Fjellhamarhallen)
+and the reference implementation for the Demokratiløftet AT Protocol toolkit.
 
-This is a clean slate. It gives you a working dev setup, production build, Docker, and a basic PDS reachability check. Everything beyond that is yours to add.
+The app has two jobs:
 
-## Quick start
+1. **User-testing pilot.** Players, coaches and organisers use it during the tournament.
+   We learn whether young athletes trust content from verified coaches and role models,
+   in a chronological feed with no engagement ranking.
+2. **Reference implementation.** Developers can read this repo to see how to assemble
+   the toolkit libraries into an app.
 
-Requires Node.js 24.17.x and pnpm 11.8.0.
+Everything volleyball-shaped stays in this app; reusable building blocks belong in the toolkit.
+
+## Run locally
+
+Requires Node.js 24.17.x, pnpm 11.8.0 and Docker. The Demokratiløftet dev container
+provides Node and pnpm.
+
+### 1. Start the local PDS (on the host, not in the dev container)
+
+The dev container has no Docker, so run [`atproto-sandbox`](../atproto-sandbox) on your machine:
 
 ```sh
-git clone <this-repo> my-app
-cd my-app
+cd atproto-sandbox
+docker compose up -d --wait
+curl http://127.0.0.1:2583/xrpc/_health
+```
+
+It creates the fixture accounts `organiser.test` and `issuer.test` (password
+`local-sandbox-only`). All data is discarded when the sandbox restarts.
+
+### 2. Configure
+
+```sh
+cp .env.example .env
+```
+
+```dotenv
+# From the dev container, the host is host.docker.internal, not 127.0.0.1.
+PDS_URL=http://host.docker.internal:2583
+ANNOUNCEMENTS_REPO=organiser.test
+```
+
+### 3. Run
+
+```sh
 pnpm install
-pnpm dev
+pnpm dev          # API server on :3000
+pnpm exec vite    # in a second terminal: UI on :5173
 ```
 
-Open http://localhost:5173. You should see the app running.
-
-## Scripts
-
-```sh
-pnpm dev           # dev server (Vite + API)
-pnpm build         # production build
-pnpm start         # run the production build
-pnpm test          # run tests
-pnpm typecheck     # type check
-pnpm lint          # lint
-pnpm format        # format
-pnpm format:check  # check formatting without changing files
-```
-
-## Connecting to a PDS
-
-Copy `.env.example` to `.env` and set `PDS_URL` to the Personal Data Server you want to use. Without one, the app still runs — it just reports PDS as not configured.
-
-For local development, run a PDS using `atproto-sandbox` and point `PDS_URL` at it.
+Open http://localhost:5173. `pnpm dev` does not start Vite yet (inherited from
+`atproto-starter`), so Vite runs in its own terminal for now.
 
 ## Project layout
 
 ```
-.
-├── src/              # React frontend
-├── server/           # Node HTTP server (serves API and static files)
-├── index.html        # Vite entry
-├── Dockerfile        # Container build
-├── compose.yaml      # Docker Compose config
-└── docs/DEPLOY.md    # Deployment guide
+server/
+  lib/        Reusable code. No imports from the rest of the app, no volleyball terms.
+  routes/     App-specific: which collections and accounts, record shapes, ordering.
+  app.ts      HTTP server and routes
+  dev.ts      Development entry
+  index.ts    Production entry
+  pds.ts      PDS reachability check
+src/          React UI
+docs/         Deployment notes (inherited from atproto-starter)
 ```
 
-## Deploying
+## Scripts
 
-See [docs/DEPLOY.md](docs/DEPLOY.md).
+```sh
+pnpm dev           # API dev server
+pnpm build         # production build
+pnpm start         # run the production build
+pnpm test          # node --test, all server/**/*.test.ts
+pnpm typecheck     # frontend and server
+pnpm check         # format check, typecheck and tests (as in CI)
+pnpm format        # format with Prettier
+```
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
