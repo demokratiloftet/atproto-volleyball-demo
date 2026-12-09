@@ -20,6 +20,7 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "atproto-client": "github:demokratiloftet/atproto-client#efb5a033b529a84c4fd66390eb0597a33064b924",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
