@@ -1,0 +1,16 @@
+allowBuilds:
+  # atproto-client is a TypeScript package installed from git. Its `prepare`
+  # script runs `tsc` to compile dist/ before consumers import it.
+  atproto-client@https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/efb5a033b529a84c4fd66390eb0597a33064b924: true
+
+# Pin atproto-client's transitive deps to the versions its own pnpm-lock.yaml
+# uses. Newer versions in the same semver ranges have been published since but
+# would trigger safe-chain's minimum-package-age check for fresh installs.
+# These are the versions atproto-client's CI actually tests against.
+# Revisit when bumping the atproto-client pin above.
+overrides:
+  "@atproto/lex-cbor": "0.1.11"
+  "@atproto/lex-data": "0.1.11"
+  "@atproto/lex-schema": "0.4.0"
+  "@atproto/star": "0.1.0"
+  "@noble/hashes": "1.8.0"
