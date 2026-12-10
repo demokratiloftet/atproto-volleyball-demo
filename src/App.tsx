@@ -1,0 +1,74 @@
+import { useEffect, useState } from "react";
+import { Board } from "./board/Board.tsx";
+import { InfoPage } from "./info/InfoPage.tsx";
+import { PdsStatus } from "./PdsStatus.tsx";
+import styles from "./App.module.css";
+
+const TABS = [
+  { id: "tavle", label: "Oppslagstavle" },
+  { id: "info", label: "Praktisk info" },
+] as const;
+
+type TabId = (typeof TABS)[number]["id"];
+
+// The selected tab is kept in the URL (#tavle, #info), so a tab can be linked to.
+function tabFromHash(): TabId {
+  const hash = window.location.hash.slice(1);
+  return TABS.find((tab) => tab.id === hash)?.id ?? TABS[0].id;
+}
+
+export function App() {
+  const [tab, setTab] = useState<TabId>(tabFromHash);
+
+  useEffect(() => {
+    const onHashChange = () => setTab(tabFromHash());
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  return (
+    <>
+      <header className={styles.header}>
+        <div className="container">
+          <p className={styles.eyebrow}>Norgesmesterskap</p>
+          <h1 className={styles.title}>NM Regionlag Volleyball 2027</h1>
+          <p className={styles.meta}>
+            <time dateTime="2027-01-15">15.</time>–
+            <time dateTime="2027-01-17">17. januar 2027</time>
+            <span aria-hidden="true"> · </span>
+            Fjellhamarhallen, Lørenskog
+          </p>
+        </div>
+      </header>
+
+      <nav className={styles.tabs} aria-label="Seksjoner">
+        <ul className={`container ${styles.tabList}`}>
+          {TABS.map(({ id, label }) => (
+            <li key={id}>
+              <a
+                href={`#${id}`}
+                aria-current={tab === id ? "page" : undefined}
+                className={styles.tab}
+              >
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <main className={`container ${styles.main}`}>
+        {tab === "tavle" && <Board />}
+        {/* No data source yet: atproto-info's useInfoForContext (LOFT-166) will provide the sections. */}
+        {tab === "info" && <InfoPage sections={[]} />}
+      </main>
+
+      <footer className={styles.footer}>
+        <div className={`container ${styles.footerInner}`}>
+          <span>Pilot v0.1 · Demokratiløftet</span>
+          <PdsStatus />
+        </div>
+      </footer>
+    </>
+  );
+}

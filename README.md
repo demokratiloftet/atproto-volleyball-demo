@@ -58,15 +58,36 @@ Open http://localhost:5173. `pnpm dev` does not start Vite yet (inherited from
 
 ```
 server/
-  lib/        Reusable code. No imports from the rest of the app, no volleyball terms.
   routes/     App-specific: which collections and accounts, record shapes, ordering.
+  api.ts      JSON shapes the API returns. Types only, shared with the UI.
   app.ts      HTTP server and routes
   dev.ts      Development entry
   index.ts    Production entry
   pds.ts      PDS reachability check
-src/          React UI
+src/
+  App.tsx     Header, tabs and footer. Each tab is one feature folder below.
+  board/      Oppslagstavle: announcements from the organiser
+  info/       Praktisk info: draws info cards it is given
+  ui/         Small building blocks shared by the tabs
+  style.css   Global styles and colour variables. Component styles are *.module.css
+              next to each component.
 docs/         Deployment notes (inherited from atproto-starter)
 ```
+
+### Adding a tab
+
+1. Make a folder in `src/` with the tab's component.
+2. Add the tab to `TABS` in `src/App.tsx`, and render the component for it.
+3. If it needs data, add a route in `server/routes/` and its response type in `server/api.ts`.
+   The UI imports that type with `import type`, so a change on the server shows up as a
+   type error in the UI.
+
+### Where the toolkit comes in
+
+The UI components only draw what they are given. Where the data comes from is decided in
+`App.tsx` or in a hook, which is where toolkit libraries plug in. For example, `InfoPage` takes
+`sections` as a prop; once [`atproto-info`](../atproto-info) is ready, its `useInfoForContext`
+hook provides them.
 
 ## Scripts
 
