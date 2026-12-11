@@ -20,3 +20,51 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
+
+.tag {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  padding: 0.05rem 0.45rem;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+
+.role {
+  color: var(--primary);
+  background: var(--primary-tint);
+}
+
+.important {
+  color: var(--warning);
+  background: var(--warning-tint);
+}
+
+.pinned {
+  color: var(--text-soft);
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.neutral {
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.success {
+  color: var(--success);
+  background: var(--success-tint);
+}
+
+.waiting {
+  color: var(--muted);
+  background: var(--bg);
+}
+
+.comingSoon {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}

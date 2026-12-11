@@ -1,15 +1,25 @@
 import { useEffect, useState } from "react";
 import { Board } from "./board/Board.tsx";
-import { InfoPage } from "./info/InfoPage.tsx";
+import { DemoBar, ExampleDataBanner } from "./demo/DemoBar.tsx";
+import { DemoProvider, SHOW_PLACEHOLDERS } from "./demo/DemoContext.tsx";
+import { InfoTab } from "./info/InfoTab.tsx";
 import { PdsStatus } from "./PdsStatus.tsx";
+import { QuestionsPage } from "./questions/QuestionsPage.tsx";
+import { TeamPage } from "./team/TeamPage.tsx";
+import { UserMenu } from "./user/UserMenu.tsx";
 import styles from "./App.module.css";
 
-const TABS = [
-  { id: "tavle", label: "Oppslagstavle" },
-  { id: "info", label: "Praktisk info" },
+// `built: false` tabs are placeholders, shown only with SHOW_PLACEHOLDERS.
+const ALL_TABS = [
+  { id: "tavle", label: "Oppslagstavle", built: true },
+  { id: "info", label: "Praktisk info", built: true },
+  { id: "sporsmal", label: "Spørsmål og svar", built: false },
+  { id: "lag", label: "Mitt lag", built: false },
 ] as const;
 
-type TabId = (typeof TABS)[number]["id"];
+type TabId = (typeof ALL_TABS)[number]["id"];
+
+const TABS = ALL_TABS.filter((tab) => tab.built || SHOW_PLACEHOLDERS);
 
 // The selected tab is kept in the URL (#tavle, #info), so a tab can be linked to.
 function tabFromHash(): TabId {
@@ -18,6 +28,14 @@ function tabFromHash(): TabId {
 }
 
 export function App() {
+  return (
+    <DemoProvider>
+      <Shell />
+    </DemoProvider>
+  );
+}
+
+function Shell() {
   const [tab, setTab] = useState<TabId>(tabFromHash);
 
   useEffect(() => {
@@ -29,15 +47,18 @@ export function App() {
   return (
     <>
       <header className={styles.header}>
-        <div className="container">
-          <p className={styles.eyebrow}>Norgesmesterskap</p>
-          <h1 className={styles.title}>NM Regionlag Volleyball 2027</h1>
-          <p className={styles.meta}>
-            <time dateTime="2027-01-15">15.</time>–
-            <time dateTime="2027-01-17">17. januar 2027</time>
-            <span aria-hidden="true"> · </span>
-            Fjellhamarhallen, Lørenskog
-          </p>
+        <div className={`container ${styles.headerInner}`}>
+          <div>
+            <p className={styles.eyebrow}>Norgesmesterskap</p>
+            <h1 className={styles.title}>NM Regionlag Volleyball 2027</h1>
+            <p className={styles.meta}>
+              <time dateTime="2027-01-15">15.</time>–
+              <time dateTime="2027-01-17">17. januar 2027</time>
+              <span aria-hidden="true"> · </span>
+              Fjellhamarhallen, Lørenskog
+            </p>
+          </div>
+          <UserMenu />
         </div>
       </header>
 
@@ -58,9 +79,11 @@ export function App() {
       </nav>
 
       <main className={`container ${styles.main}`}>
+        <ExampleDataBanner />
         {tab === "tavle" && <Board />}
-        {/* No data source yet: atproto-info's useInfoForContext (LOFT-166) will provide the sections. */}
-        {tab === "info" && <InfoPage sections={[]} />}
+        {tab === "info" && <InfoTab />}
+        {tab === "sporsmal" && <QuestionsPage />}
+        {tab === "lag" && <TeamPage />}
       </main>
 
       <footer className={styles.footer}>
@@ -69,6 +92,8 @@ export function App() {
           <PdsStatus />
         </div>
       </footer>
+
+      {SHOW_PLACEHOLDERS && <DemoBar />}
     </>
   );
 }

@@ -22,10 +22,10 @@ type Card = {
   };
 };
 
-type Section = { section: string; cards: Card[] };
+export type InfoSection = { section: string; cards: Card[] };
 
 type Props = {
-  sections: Section[];
+  sections: InfoSection[];
   loading?: boolean;
   error?: boolean;
   /** Turns a role name from a card's `audience` into a label for the role tag. */

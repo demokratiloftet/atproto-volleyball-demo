@@ -6,20 +6,36 @@
   margin-bottom: 0.75rem;
 }
 
+.important {
+  border-left: 4px solid var(--warning);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.4rem;
+}
+
+.title {
+  margin: 0 0 0.2rem;
+  font-size: 1.05rem;
+}
+
+.text {
+  margin: 0;
+}
+
 .meta {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1rem;
   font-size: 0.85rem;
   color: var(--muted);
-  margin-bottom: 0.35rem;
+  margin-top: 0.5rem;
 }
 
 .author {
   font-weight: 600;
   color: var(--text-soft);
-}
-
-.text {
-  margin: 0;
 }
