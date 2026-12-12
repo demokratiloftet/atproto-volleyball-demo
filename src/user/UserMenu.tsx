@@ -28,6 +28,7 @@ export function UserMenu() {
   const [state, setState] = useState<AuthState>({ kind: "loading" });
   const [identifier, setIdentifier] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [idrettensIdAvailable, setIdrettensIdAvailable] = useState(false);
   const demo = useDemo();
 
   const refresh = useCallback(async () => {
@@ -35,7 +36,13 @@ export function UserMenu() {
       const r = await fetch("/auth/state");
       if (r.status === 404) return setState({ kind: "disabled" });
       if (!r.ok) throw new Error();
-      const body: { user: { did: string } | null } = await r.json();
+      const body: {
+        user: { did: string } | null;
+        providers?: { id: string }[];
+      } = await r.json();
+      setIdrettensIdAvailable(
+        !!body.providers?.some((p) => p.id === "idrettens-id"),
+      );
       setState(
         body.user
           ? { kind: "signed-in", did: body.user.did }
@@ -47,6 +54,20 @@ export function UserMenu() {
   }, []);
 
   useEffect(() => void refresh(), [refresh]);
+
+  const loginIdrettensId = async () => {
+    setError(null);
+    try {
+      const r = await fetch("/auth/oidc/idrettens-id/start", {
+        method: "POST",
+      });
+      const body = await r.json();
+      if (!r.ok) throw new Error(body.detail ?? body.error ?? "Login failed");
+      window.location.assign(body.url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Login failed");
+    }
+  };
 
   const login = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -120,6 +141,17 @@ export function UserMenu() {
 
   return (
     <form onSubmit={login}>
+      {idrettensIdAvailable && (
+        <button
+          type="button"
+          className={styles.login}
+          onClick={loginIdrettensId}
+        >
+          Logg inn med Idrettens ID
+        </button>
+      )}
+      {/* TEMP: Handle-input + AT Protocol-knapp fjernes når Idrettens ID (NIF) er
+          eneste innloggingsmetode. Beholdes nå for dev mot sandbox. */}
       <input
         type="text"
         value={identifier}
