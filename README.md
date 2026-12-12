@@ -58,15 +58,57 @@ Open http://localhost:5173. `pnpm dev` does not start Vite yet (inherited from
 
 ```
 server/
-  lib/        Reusable code. No imports from the rest of the app, no volleyball terms.
   routes/     App-specific: which collections and accounts, record shapes, ordering.
+  api.ts      JSON shapes the API returns. Types only, shared with the UI.
   app.ts      HTTP server and routes
   dev.ts      Development entry
   index.ts    Production entry
   pds.ts      PDS reachability check
-src/          React UI
+src/
+  App.tsx     Header, tabs and footer. Each tab is one feature folder below.
+  board/      Oppslagstavle: announcements from the organiser
+  info/       Praktisk info: draws info cards it is given
+  questions/  Spørsmål og svar (placeholder)
+  team/       Mitt lag (placeholder)
+  user/       Who is logged in, in the header (placeholder)
+  demo/       Demo settings and example data. Temporary, see below.
+  ui/         Small building blocks shared by the tabs
+  style.css   Global styles and colour variables. Component styles are *.module.css
+              next to each component.
 docs/         Deployment notes (inherited from atproto-starter)
 ```
+
+### Adding a tab
+
+1. Make a folder in `src/` with the tab's component.
+2. Add the tab to `ALL_TABS` in `src/App.tsx`, and render the component for it. Set
+   `built: false` while it is a placeholder, so it is left out of production builds.
+3. If it needs data, add a route in `server/routes/` and its response type in `server/api.ts`.
+   The UI imports that type with `import type`, so a change on the server shows up as a
+   type error in the UI.
+
+### Where the toolkit comes in
+
+The UI components only draw what they are given. Where the data comes from is decided in
+`App.tsx` or in a hook, which is where toolkit libraries plug in. For example, `InfoPage` takes
+`sections` as a prop; `InfoTab` provides them, and once [`atproto-info`](../atproto-info) is
+installed, its `useInfoForContext` hook does that (LOFT-204).
+
+### Demo settings and example data
+
+So the design can be reviewed before the real data exists, the app shows placeholders: the
+"Spørsmål og svar" and "Mitt lag" tabs, the user in the header, and made-up example content in
+every tab. A dark bar at the bottom of the page lets you view the app as a role (publikum,
+spiller, trener, dommer, arrangør), show a state (loading, error, empty), and turn the example
+data off to see the real data.
+
+All of this is in development only, or in a build made with `VITE_SHOW_PLACEHOLDERS=true`, for
+example for a design review. A normal production build has none of it. The code is in
+`src/demo/`: remove a piece when the real component replaces it, for example the role picker when
+`atproto-roles-client` is in place.
+
+The example data is made up and has no phone numbers or passwords, even fake ones: info cards and
+posts are public records in a PDS, whoever the app shows them to.
 
 ## Scripts
 

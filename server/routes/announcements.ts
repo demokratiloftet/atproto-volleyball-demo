@@ -1,9 +1,8 @@
+import type { Announcement } from "../api.ts";
 import { atprotoClient } from "../atproto.ts";
 
 // Placeholder collection until the project decides its Lexicon root.
 export const ANNOUNCEMENT_COLLECTION = "no.demokratiloftet.demo.announcement";
-
-export type Announcement = { uri: string; text: string; createdAt: string };
 
 function parseAnnouncement(
   uri: string,
