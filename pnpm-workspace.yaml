@@ -3,7 +3,7 @@ allowBuilds:
   # script runs `tsc` to compile dist/ before consumers import it.
   atproto-client@https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/efb5a033b529a84c4fd66390eb0597a33064b924: true
   # atproto-identity: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
-  atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/079af835814caaacc8bd019bdb3370f36143a2e1: true
+  atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/283e8a16c1b71a49f4db6b315ceef7cc233915cf: true
   core-js: false
 
 # Pin atproto-client's transitive deps to the versions its own pnpm-lock.yaml
