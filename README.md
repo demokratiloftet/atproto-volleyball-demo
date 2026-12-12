@@ -41,7 +41,24 @@ cp .env.example .env
 # From the dev container, the host is host.docker.internal, not 127.0.0.1.
 PDS_URL=http://host.docker.internal:2583
 ANNOUNCEMENTS_REPO=organiser.test
+
+# For pnpm seed: the sandbox's organiser account. The fixture password is in the
+# atproto-sandbox README.
+PDS_IDENTIFIER=organiser.test
+PDS_APP_PASSWORD=
 ```
+
+### Example info cards in the PDS
+
+```sh
+pnpm seed
+```
+
+Writes the example info cards (`src/demo/infoCards.ts`) to the local PDS as the organiser, for
+the context `nm-regionlag-volleyball-2027`. It only runs against a local PDS (`localhost`,
+`127.0.0.1` or `host.docker.internal`), so made-up content cannot reach a real one. Each card has
+a fixed record key from its title, so running it again updates the cards instead of adding more.
+atproto-sandbox loses its records when it restarts: run `pnpm seed` again afterwards.
 
 ### 3. Run
 
@@ -73,6 +90,8 @@ src/
   user/       Who is logged in, in the header (placeholder)
   demo/       Demo settings and example data. Temporary, see below.
   ui/         Small building blocks shared by the tabs
+scripts/
+  seed.ts     Writes example info cards to a local PDS (pnpm seed)
   style.css   Global styles and colour variables. Component styles are *.module.css
               next to each component.
 docs/         Deployment notes (inherited from atproto-starter)
@@ -117,7 +136,8 @@ pnpm dev           # API dev server
 pnpm build         # production build
 pnpm start         # run the production build
 pnpm test          # node --test, all server/**/*.test.ts
-pnpm typecheck     # frontend and server
+pnpm typecheck     # frontend, server and scripts
+pnpm seed          # write example info cards to the local PDS
 pnpm check         # format check, typecheck and tests (as in CI)
 pnpm format        # format with Prettier
 ```
