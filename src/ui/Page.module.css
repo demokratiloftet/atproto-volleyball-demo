@@ -1,0 +1,70 @@
+.header {
+  margin-bottom: 1.5rem;
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.intro {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+}
+
+.notice {
+  margin: 0;
+  padding: 1.25rem 1.5rem;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.tag {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  padding: 0.05rem 0.45rem;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+
+.role {
+  color: var(--primary);
+  background: var(--primary-tint);
+}
+
+.important {
+  color: var(--warning);
+  background: var(--warning-tint);
+}
+
+.pinned {
+  color: var(--text-soft);
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.neutral {
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.success {
+  color: var(--success);
+  background: var(--success-tint);
+}
+
+.waiting {
+  color: var(--muted);
+  background: var(--bg);
+}
+
+.comingSoon {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
