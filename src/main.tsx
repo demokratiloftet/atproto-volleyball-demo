@@ -1,5 +1,6 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { AuthBar } from "./auth-bar.tsx";
 import "./style.css";
 
 type PdsState = "loading" | "available" | "unavailable" | "not-configured";
@@ -31,6 +32,7 @@ function App() {
     <main>
       <h1>NM Regionlag Volleyball 2027</h1>
       <p>15.-17. januar 2027, Fjellhamarhallen</p>
+      <AuthBar />
       <p className="status">
         PDS: <strong>{pds}</strong>
       </p>

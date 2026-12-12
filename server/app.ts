@@ -1,6 +1,8 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
+import type { AuthContext } from "atproto-identity";
+import { handleAuthRequest } from "atproto-identity/server";
 import { pdsStatus } from "./pds.ts";
 import { listAnnouncements } from "./routes/announcements.ts";
 
@@ -11,9 +13,11 @@ export function createApp(
     revision?: string;
     pdsUrl?: string;
     announcementsRepo?: string;
+    auth?: AuthContext;
   } = {},
 ) {
   const publicDir = resolve(options.publicDir ?? "dist/client");
+  const auth = options.auth;
   return createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -29,6 +33,8 @@ export function createApp(
       });
       res.end(JSON.stringify(body));
     };
+
+    if (auth && (await handleAuthRequest(auth, req, res))) return;
 
     if (req.method !== "GET" && req.method !== "HEAD") {
       res.setHeader("Allow", "GET, HEAD");

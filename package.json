@@ -10,7 +10,9 @@
   },
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
-    "dev": "node --env-file-if-exists=.env server/dev.ts",
+    "dev": "concurrently -k -n api,web -c yellow,cyan pnpm:dev:api pnpm:dev:web",
+    "dev:api": "node --env-file-if-exists=.env server/dev.ts",
+    "dev:web": "vite",
     "build": "tsc -p tsconfig.server.json && vite build",
     "start": "node --env-file-if-exists=.env dist/server/index.js",
     "test": "node --test \"server/**/*.test.ts\"",
@@ -21,6 +23,7 @@
   },
   "dependencies": {
     "atproto-client": "github:demokratiloftet/atproto-client#efb5a033b529a84c4fd66390eb0597a33064b924",
+    "atproto-identity": "github:demokratiloftet/atproto-identity#079af835814caaacc8bd019bdb3370f36143a2e1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -29,6 +32,7 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
+    "concurrently": "10.0.7",
     "prettier": "3.10.1",
     "typescript": "7.0.2",
     "vite": "8.3.8"
