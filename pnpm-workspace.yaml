@@ -2,6 +2,9 @@ allowBuilds:
   # atproto-client is a TypeScript package installed from git. Its `prepare`
   # script runs `tsc` to compile dist/ before consumers import it.
   atproto-client@https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/efb5a033b529a84c4fd66390eb0597a33064b924: true
+  # atproto-identity: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
+  atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/079af835814caaacc8bd019bdb3370f36143a2e1: true
+  core-js: false
 
 # Pin atproto-client's transitive deps to the versions its own pnpm-lock.yaml
 # uses. Newer versions in the same semver ranges have been published since but
@@ -9,6 +12,12 @@ allowBuilds:
 # These are the versions atproto-client's CI actually tests against.
 # Revisit when bumping the atproto-client pin above.
 overrides:
+  # GHSA-mrhx-c7xc-m3w5: zod DoS via oversized collection validation.
+  # Matches pattern in atproto-identity, atproto-client, atproto-attestations
+  # and atproto-org-verifier. Safe because we use @atproto/oauth-client-node
+  # (not @atproto/oauth-provider, which is the only atproto package locked
+  # to zod ^3). Remove when upstream pins a safe version.
+  zod: "4.6.7"
   "@atproto/lex-cbor": "0.1.11"
   "@atproto/lex-data": "0.1.11"
   "@atproto/lex-schema": "0.4.0"
