@@ -1,8 +1,7 @@
-// User menu backed by atproto-identity. Falls back to a demo placeholder
-// when auth is not configured (SHOW_PLACEHOLDERS).
-//
-// TEMP: Handle-input og "Logg inn med AT Protocol"-knappen fjernes når
-// Idrettens ID (NIF) er wired up.
+// User menu backed by atproto-identity. Idrettens ID (NIF) is the only
+// login method; AT Protocol OAuth is deliberately not exposed here.
+// Falls back to a demo placeholder when auth is not configured
+// (SHOW_PLACEHOLDERS) — useful for screenshots and offline demos.
 
 import { useCallback, useEffect, useState } from "react";
 import { SHOW_PLACEHOLDERS, useDemo } from "../demo/DemoContext.tsx";
@@ -13,6 +12,7 @@ type AuthState =
   | { kind: "loading" }
   | { kind: "disabled" }
   | { kind: "anonymous" }
+  | { kind: "onboarding"; provider: string; suggestedHandle?: string }
   | { kind: "signed-in"; did: string };
 
 function initials(name: string): string {
@@ -24,9 +24,18 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
+interface AuthStateResponse {
+  user: { did: string } | null;
+  providers?: { id: string; label: string }[];
+  onboarding?: {
+    provider: string;
+    canCreate: boolean;
+    suggestions?: { handle: string }[];
+  } | null;
+}
+
 export function UserMenu() {
   const [state, setState] = useState<AuthState>({ kind: "loading" });
-  const [identifier, setIdentifier] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [idrettensIdAvailable, setIdrettensIdAvailable] = useState(false);
   const demo = useDemo();
@@ -36,18 +45,21 @@ export function UserMenu() {
       const r = await fetch("/auth/state");
       if (r.status === 404) return setState({ kind: "disabled" });
       if (!r.ok) throw new Error();
-      const body: {
-        user: { did: string } | null;
-        providers?: { id: string }[];
-      } = await r.json();
+      const body: AuthStateResponse = await r.json();
       setIdrettensIdAvailable(
         !!body.providers?.some((p) => p.id === "idrettens-id"),
       );
-      setState(
-        body.user
-          ? { kind: "signed-in", did: body.user.did }
-          : { kind: "anonymous" },
-      );
+      if (body.user) {
+        setState({ kind: "signed-in", did: body.user.did });
+      } else if (body.onboarding?.canCreate) {
+        setState({
+          kind: "onboarding",
+          provider: body.onboarding.provider,
+          suggestedHandle: body.onboarding.suggestions?.[0]?.handle,
+        });
+      } else {
+        setState({ kind: "anonymous" });
+      }
     } catch {
       setState({ kind: "disabled" });
     }
@@ -62,27 +74,26 @@ export function UserMenu() {
         method: "POST",
       });
       const body = await r.json();
-      if (!r.ok) throw new Error(body.detail ?? body.error ?? "Login failed");
+      if (!r.ok) throw new Error(body.error ?? "Login failed");
       window.location.assign(body.url);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Login failed");
     }
   };
 
-  const login = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const createAccount = async (handle: string) => {
     setError(null);
     try {
-      const r = await fetch("/auth/atproto/start", {
+      const r = await fetch("/auth/gateway/create-account", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier }),
+        body: JSON.stringify({ handle }),
       });
       const body = await r.json();
-      if (!r.ok) throw new Error(body.error ?? "Login failed");
-      window.location.assign(body.url);
+      if (!r.ok) throw new Error(body.error ?? "Account creation failed");
+      await refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Login failed");
+      setError(e instanceof Error ? e.message : "Account creation failed");
     }
   };
 
@@ -93,7 +104,7 @@ export function UserMenu() {
 
   if (state.kind === "loading") return null;
 
-  // Auth not configured — keep existing demo placeholder behaviour.
+  // Auth not configured — fall back to the demo placeholder.
   if (state.kind === "disabled") {
     if (!SHOW_PLACEHOLDERS) return null;
     const user = exampleUsers[demo.role];
@@ -122,6 +133,28 @@ export function UserMenu() {
     );
   }
 
+  if (state.kind === "onboarding") {
+    return (
+      <div className={styles.user}>
+        <span className={styles.who}>
+          <span className={styles.name}>Oppretter konto…</span>
+          <span className={styles.detail}>via {state.provider}</span>
+        </span>
+        <button
+          type="button"
+          className={styles.login}
+          onClick={() =>
+            state.suggestedHandle && createAccount(state.suggestedHandle)
+          }
+          disabled={!state.suggestedHandle}
+        >
+          Fullfør
+        </button>
+        {error && <span>{error}</span>}
+      </div>
+    );
+  }
+
   if (state.kind === "signed-in") {
     return (
       <div className={styles.user}>
@@ -139,38 +172,28 @@ export function UserMenu() {
     );
   }
 
+  // Anonymous. Idrettens ID is the only login method; if the provider isn't
+  // configured yet (no NIF_OIDC_* env), show a disabled placeholder so devs
+  // notice the config is missing instead of seeing a silent empty header.
+  if (!idrettensIdAvailable) {
+    return (
+      <button
+        type="button"
+        className={styles.login}
+        disabled
+        title="Idrettens ID er ikke konfigurert (NIF_OIDC_* env mangler)"
+      >
+        Logg inn
+      </button>
+    );
+  }
+
   return (
-    <form onSubmit={login}>
-      {idrettensIdAvailable && (
-        <button
-          type="button"
-          className={styles.login}
-          onClick={loginIdrettensId}
-        >
-          Logg inn med Idrettens ID
-        </button>
-      )}
-      {/* TEMP: Handle-input + AT Protocol-knapp fjernes når Idrettens ID (NIF) er
-          eneste innloggingsmetode. Beholdes nå for dev mot sandbox. */}
-      <input
-        type="text"
-        value={identifier}
-        onChange={(e) => setIdentifier(e.target.value)}
-        placeholder="alice.test"
-        aria-label="Handle eller DID"
-        required
-      />
-      <button type="submit" className={styles.login}>
-        Logg inn med AT Protocol
+    <>
+      <button type="button" className={styles.login} onClick={loginIdrettensId}>
+        Logg inn med Idrettens ID
       </button>
       {error && <span>{error}</span>}
-      {/* TEMP: Dev-hint fjernes når Idrettens ID erstatter sandbox-innlogging. */}
-      {import.meta.env.DEV && (
-        <p>
-          Dev — brukernavn: alice.test / bob.test / carol.test, passord:
-          local-sandbox-only
-        </p>
-      )}
-    </form>
+    </>
   );
 }
