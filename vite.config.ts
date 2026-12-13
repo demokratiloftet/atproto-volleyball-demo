@@ -1,6 +1,8 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
+const api = `http://127.0.0.1:${process.env.API_PORT ?? 3000}`;
+
 export default defineConfig({
   plugins: [react()],
   build: { outDir: "dist/client" },
@@ -8,10 +10,6 @@ export default defineConfig({
     host: "127.0.0.1",
     port: Number(process.env.DEV_PORT ?? 5173),
     strictPort: true,
-    proxy: {
-      "/api": `http://127.0.0.1:${process.env.API_PORT ?? 3000}`,
-      "/health": `http://127.0.0.1:${process.env.API_PORT ?? 3000}`,
-      "/auth": `http://127.0.0.1:${process.env.API_PORT ?? 3000}`,
-    },
+    proxy: { "/api": api, "/health": api, "/auth": api },
   },
 });

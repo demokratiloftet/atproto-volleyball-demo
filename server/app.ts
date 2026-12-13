@@ -9,7 +9,6 @@ import { listAnnouncements } from "./routes/announcements.ts";
 export function createApp(
   options: {
     publicDir?: string;
-    appName?: string;
     revision?: string;
     pdsUrl?: string;
     announcementsRepo?: string;
@@ -97,22 +96,13 @@ export function createApp(
       });
       res.end(req.method === "HEAD" ? undefined : body);
     } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code;
-      json(
-        error instanceof URIError
-          ? 400
-          : code === "ENOENT" || code === "EISDIR"
-            ? 404
-            : 500,
-        {
-          error:
-            error instanceof URIError
-              ? "Invalid URL"
-              : code === "ENOENT" || code === "EISDIR"
-                ? "Not found"
-                : "Request failed",
-        },
-      );
+      if (error instanceof URIError) json(400, { error: "Invalid URL" });
+      else {
+        const code = (error as NodeJS.ErrnoException).code;
+        if (code === "ENOENT" || code === "EISDIR")
+          json(404, { error: "Not found" });
+        else json(500, { error: "Request failed" });
+      }
     }
   });
 }
