@@ -13,6 +13,7 @@ type AuthState =
   | { kind: "loading" }
   | { kind: "disabled" }
   | { kind: "anonymous" }
+  | { kind: "onboarding"; provider: string; suggestedHandle?: string }
   | { kind: "signed-in"; did: string };
 
 function initials(name: string): string {
@@ -24,10 +25,21 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
+interface AuthStateResponse {
+  user: { did: string } | null;
+  providers?: { id: string; label: string }[];
+  onboarding?: {
+    provider: string;
+    canCreate: boolean;
+    suggestions?: { handle: string }[];
+  } | null;
+}
+
 export function UserMenu() {
   const [state, setState] = useState<AuthState>({ kind: "loading" });
   const [identifier, setIdentifier] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [idrettensIdAvailable, setIdrettensIdAvailable] = useState(false);
   const demo = useDemo();
 
   const refresh = useCallback(async () => {
@@ -35,18 +47,57 @@ export function UserMenu() {
       const r = await fetch("/auth/state");
       if (r.status === 404) return setState({ kind: "disabled" });
       if (!r.ok) throw new Error();
-      const body: { user: { did: string } | null } = await r.json();
-      setState(
-        body.user
-          ? { kind: "signed-in", did: body.user.did }
-          : { kind: "anonymous" },
+      const body: AuthStateResponse = await r.json();
+      setIdrettensIdAvailable(
+        !!body.providers?.some((p) => p.id === "idrettens-id"),
       );
+      if (body.user) {
+        setState({ kind: "signed-in", did: body.user.did });
+      } else if (body.onboarding?.canCreate) {
+        setState({
+          kind: "onboarding",
+          provider: body.onboarding.provider,
+          suggestedHandle: body.onboarding.suggestions?.[0]?.handle,
+        });
+      } else {
+        setState({ kind: "anonymous" });
+      }
     } catch {
       setState({ kind: "disabled" });
     }
   }, []);
 
   useEffect(() => void refresh(), [refresh]);
+
+  const loginIdrettensId = async () => {
+    setError(null);
+    try {
+      const r = await fetch("/auth/oidc/idrettens-id/start", {
+        method: "POST",
+      });
+      const body = await r.json();
+      if (!r.ok) throw new Error(body.error ?? "Login failed");
+      window.location.assign(body.url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Login failed");
+    }
+  };
+
+  const createAccount = async (handle: string) => {
+    setError(null);
+    try {
+      const r = await fetch("/auth/gateway/create-account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ handle }),
+      });
+      const body = await r.json();
+      if (!r.ok) throw new Error(body.error ?? "Account creation failed");
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Account creation failed");
+    }
+  };
 
   const login = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -101,6 +152,28 @@ export function UserMenu() {
     );
   }
 
+  if (state.kind === "onboarding") {
+    return (
+      <div className={styles.user}>
+        <span className={styles.who}>
+          <span className={styles.name}>Oppretter konto…</span>
+          <span className={styles.detail}>via {state.provider}</span>
+        </span>
+        <button
+          type="button"
+          className={styles.login}
+          onClick={() =>
+            state.suggestedHandle && createAccount(state.suggestedHandle)
+          }
+          disabled={!state.suggestedHandle}
+        >
+          Fullfør
+        </button>
+        {error && <span>{error}</span>}
+      </div>
+    );
+  }
+
   if (state.kind === "signed-in") {
     return (
       <div className={styles.user}>
@@ -120,6 +193,17 @@ export function UserMenu() {
 
   return (
     <form onSubmit={login}>
+      {idrettensIdAvailable && (
+        <button
+          type="button"
+          className={styles.login}
+          onClick={loginIdrettensId}
+        >
+          Logg inn med Idrettens ID
+        </button>
+      )}
+      {/* TEMP: Handle-input + AT Protocol-knapp fjernes når Idrettens ID er
+          eneste innloggingsmetode. Beholdes nå for dev mot sandbox. */}
       <input
         type="text"
         value={identifier}
