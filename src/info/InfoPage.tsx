@@ -1,28 +1,10 @@
-// The "Praktisk info" page. It only draws what it is given: where the sections
-// come from (atproto-info's useInfoForContext, LOFT-166) is decided by the caller.
-//
-// The prop types describe only what this page reads. atproto-info's
-// `InfoSection[]` has this shape, so it can be passed in directly once the
-// package is installed, and these types can then be replaced by its own.
+// The "Praktisk info" page. It only draws the sections it is given: `InfoTab`
+// gets them from atproto-info's `useInfoForContext`, already filtered by role
+// and grouped.
 
+import type { InfoCard as Card, InfoSection } from "atproto-info";
 import { Notice, PageHeader } from "../ui/Page.tsx";
 import styles from "./InfoPage.module.css";
-
-type Fact = { label: string; value: string };
-type Link = { label: string; url: string };
-
-type Card = {
-  uri: string;
-  value: {
-    title: string;
-    description?: string;
-    facts?: Fact[];
-    links?: Link[];
-    audience?: string[];
-  };
-};
-
-export type InfoSection = { section: string; cards: Card[] };
 
 type Props = {
   sections: InfoSection[];

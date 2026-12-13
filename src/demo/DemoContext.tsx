@@ -70,6 +70,11 @@ type Demo = Settings & {
    * `example` if example data is on, or else the real data.
    */
   present: <T>(real: Loadable<T>, example: T, empty: T) => Loadable<T>;
+  /**
+   * Like `present`, for pages that only show real data: the state picked in
+   * the demo settings, or else the real data. Example data does not apply.
+   */
+  override: <T>(real: Loadable<T>, empty: T) => Loadable<T>;
 };
 
 const DemoContext = createContext<Demo | undefined>(undefined);
@@ -93,11 +98,16 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     // Same rule as atproto-info's filterByAudience: no audience means everyone.
     canSee: (audience) =>
       audience === undefined || audience.length === 0 || audience.some(hasRole),
-    present: (real, example, empty) => {
+    present: (real, example, empty) =>
+      demo.override(
+        settings.exampleData ? { status: "ready", data: example } : real,
+        empty,
+      ),
+    override: (real, empty) => {
       if (settings.view === "loading") return { status: "loading" };
       if (settings.view === "error") return { status: "error" };
       if (settings.view === "empty") return { status: "ready", data: empty };
-      return settings.exampleData ? { status: "ready", data: example } : real;
+      return real;
     },
   };
 

@@ -2,6 +2,8 @@ allowBuilds:
   # atproto-client is a TypeScript package installed from git. Its `prepare`
   # script runs `tsc` to compile dist/ before consumers import it.
   atproto-client@https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/efb5a033b529a84c4fd66390eb0597a33064b924: true
+  # atproto-info: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
+  atproto-info@https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/8ecc79b472ff4b711459b1c1bc9b83540622fd1a: true
 
 # Pin atproto-client's transitive deps to the versions its own pnpm-lock.yaml
 # uses. Newer versions in the same semver ranges have been published since but

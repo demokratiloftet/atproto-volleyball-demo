@@ -18,6 +18,9 @@ importers:
       atproto-client:
         specifier: github:demokratiloftet/atproto-client#efb5a033b529a84c4fd66390eb0597a33064b924
         version: https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/efb5a033b529a84c4fd66390eb0597a33064b924
+      atproto-info:
+        specifier: github:demokratiloftet/atproto-info#8ecc79b472ff4b711459b1c1bc9b83540622fd1a
+        version: https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/8ecc79b472ff4b711459b1c1bc9b83540622fd1a(react@19.3.1)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -365,6 +368,16 @@ packages:
     resolution: {gitHosted: true, tarball: https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/efb5a033b529a84c4fd66390eb0597a33064b924}
     version: 0.1.0
     engines: {node: '>=24.16 <25', pnpm: '>=11 <12'}
+
+  atproto-info@https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/8ecc79b472ff4b711459b1c1bc9b83540622fd1a:
+    resolution: {gitHosted: true, integrity: sha512-f/402reS4+kE8O7XYUq44Nj4nIs4fvOCFcGXCezbAG2WjSQbR5EQki7syzWg+1jpeGV3PcdrlQNfEGtDDWip+w==, tarball: https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/8ecc79b472ff4b711459b1c1bc9b83540622fd1a}
+    version: 0.1.0
+    engines: {node: '>=24.16 <25', pnpm: '>=11 <12'}
+    peerDependencies:
+      react: '>=18'
+    peerDependenciesMeta:
+      react:
+        optional: true
 
   cborg@4.5.8:
     resolution: {integrity: sha512-6/viltD51JklRhq4L7jC3zgy6gryuG5xfZ3kzpE+PravtyeQLeQmCYLREhQH7pWENg5pY4Yu/XCd6a7dKScVlw==}
@@ -806,6 +819,10 @@ snapshots:
       '@atproto/crypto': 0.5.9
       '@atproto/space': 0.1.0
       zod: 4.6.7
+
+  atproto-info@https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/8ecc79b472ff4b711459b1c1bc9b83540622fd1a(react@19.3.1):
+    optionalDependencies:
+      react: 19.3.1
 
   cborg@4.5.8: {}
 
