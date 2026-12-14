@@ -5,6 +5,8 @@ import type { AuthContext } from "atproto-identity";
 import { handleAuthRequest } from "atproto-identity/server";
 import { pdsStatus } from "./pds.ts";
 import { listAnnouncements } from "./routes/announcements.ts";
+import { createInfoCards } from "./routes/info.ts";
+import { EVENT_CONTEXT } from "./event.ts";
 
 export function createApp(
   options: {
@@ -17,6 +19,7 @@ export function createApp(
 ) {
   const publicDir = resolve(options.publicDir ?? "dist/client");
   const auth = options.auth;
+  const getInfoCards = createInfoCards();
   return createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -59,6 +62,27 @@ export function createApp(
           json(
             200,
             await listAnnouncements(options.pdsUrl, options.announcementsRepo),
+          );
+        } catch {
+          json(502, { error: "Could not reach the PDS" });
+        }
+        return;
+      }
+
+      if (url.pathname === "/api/info") {
+        const context = url.searchParams.get("context");
+        if (context !== EVENT_CONTEXT) {
+          json(400, { error: "Unknown context" });
+          return;
+        }
+        try {
+          json(
+            200,
+            await getInfoCards(
+              context,
+              options.pdsUrl,
+              options.announcementsRepo,
+            ),
           );
         } catch {
           json(502, { error: "Could not reach the PDS" });
