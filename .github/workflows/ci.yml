@@ -57,7 +57,6 @@ jobs:
           persist-credentials: false
 
       - name: Build image
-      - name: Build image
         run: docker build --build-arg APP_REVISION=${{ github.sha }} -t volleyball-demo .
 
       - name: Start container and check /health
