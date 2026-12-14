@@ -11,6 +11,7 @@ import { EVENT_CONTEXT } from "./event.ts";
 export function createApp(
   options: {
     publicDir?: string;
+    appName?: string;
     revision?: string;
     pdsUrl?: string;
     announcementsRepo?: string;
@@ -120,13 +121,16 @@ export function createApp(
       });
       res.end(req.method === "HEAD" ? undefined : body);
     } catch (error) {
-      if (error instanceof URIError) json(400, { error: "Invalid URL" });
-      else {
-        const code = (error as NodeJS.ErrnoException).code;
-        if (code === "ENOENT" || code === "EISDIR")
-          json(404, { error: "Not found" });
-        else json(500, { error: "Request failed" });
+      if (error instanceof URIError) {
+        json(400, { error: "Invalid URL" });
+        return;
       }
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === "ENOENT" || code === "EISDIR") {
+        json(404, { error: "Not found" });
+        return;
+      }
+      json(500, { error: "Request failed" });
     }
   });
 }

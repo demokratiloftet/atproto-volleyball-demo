@@ -60,7 +60,8 @@ export function UserMenu() {
       } else {
         setState({ kind: "anonymous" });
       }
-    } catch {
+    } catch (e) {
+      if (import.meta.env.DEV) console.error("auth-state fetch failed:", e);
       setState({ kind: "disabled" });
     }
   }, []);
@@ -150,7 +151,7 @@ export function UserMenu() {
         >
           Fullfør
         </button>
-        {error && <span>{error}</span>}
+        {error && <span role="alert">{error}</span>}
       </div>
     );
   }
@@ -158,6 +159,8 @@ export function UserMenu() {
   if (state.kind === "signed-in") {
     return (
       <div className={styles.user}>
+        {/* Placeholder avatar: last two chars of DID. Replaced with real
+            initials once we fetch NIF profile data (LOFT-247). */}
         <span className={styles.avatar} aria-hidden="true">
           {state.did.slice(-2).toUpperCase()}
         </span>
