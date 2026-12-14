@@ -10,11 +10,18 @@ import { UserMenu } from "./user/UserMenu.tsx";
 import styles from "./App.module.css";
 
 // `built: false` tabs are placeholders, shown only with SHOW_PLACEHOLDERS.
+// `exampleData: true` tabs can show made-up content (the "Eksempeldata" switch);
+// set it to false when a tab only shows real data.
 const ALL_TABS = [
-  { id: "tavle", label: "Oppslagstavle", built: true },
-  { id: "info", label: "Praktisk info", built: true },
-  { id: "sporsmal", label: "Spørsmål og svar", built: false },
-  { id: "lag", label: "Mitt lag", built: false },
+  { id: "tavle", label: "Oppslagstavle", built: true, exampleData: true },
+  { id: "info", label: "Praktisk info", built: true, exampleData: false },
+  {
+    id: "sporsmal",
+    label: "Spørsmål og svar",
+    built: false,
+    exampleData: true,
+  },
+  { id: "lag", label: "Mitt lag", built: false, exampleData: true },
 ] as const;
 
 type TabId = (typeof ALL_TABS)[number]["id"];
@@ -79,7 +86,9 @@ function Shell() {
       </nav>
 
       <main className={`container ${styles.main}`}>
-        <ExampleDataBanner />
+        {TABS.find(({ id }) => id === tab)?.exampleData && (
+          <ExampleDataBanner />
+        )}
         {tab === "tavle" && <Board />}
         {tab === "info" && <InfoTab />}
         {tab === "sporsmal" && <QuestionsPage />}
