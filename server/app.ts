@@ -1,6 +1,8 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
+import type { AuthContext } from "atproto-identity";
+import { handleAuthRequest } from "atproto-identity/server";
 import { pdsStatus } from "./pds.ts";
 import { listAnnouncements } from "./routes/announcements.ts";
 import { createInfoCards } from "./routes/info.ts";
@@ -13,9 +15,11 @@ export function createApp(
     revision?: string;
     pdsUrl?: string;
     announcementsRepo?: string;
+    auth?: AuthContext;
   } = {},
 ) {
   const publicDir = resolve(options.publicDir ?? "dist/client");
+  const auth = options.auth;
   const getInfoCards = createInfoCards();
   return createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -32,6 +36,8 @@ export function createApp(
       });
       res.end(JSON.stringify(body));
     };
+
+    if (auth && (await handleAuthRequest(auth, req, res))) return;
 
     if (req.method !== "GET" && req.method !== "HEAD") {
       res.setHeader("Allow", "GET, HEAD");
@@ -115,22 +121,16 @@ export function createApp(
       });
       res.end(req.method === "HEAD" ? undefined : body);
     } catch (error) {
+      if (error instanceof URIError) {
+        json(400, { error: "Invalid URL" });
+        return;
+      }
       const code = (error as NodeJS.ErrnoException).code;
-      json(
-        error instanceof URIError
-          ? 400
-          : code === "ENOENT" || code === "EISDIR"
-            ? 404
-            : 500,
-        {
-          error:
-            error instanceof URIError
-              ? "Invalid URL"
-              : code === "ENOENT" || code === "EISDIR"
-                ? "Not found"
-                : "Request failed",
-        },
-      );
+      if (code === "ENOENT" || code === "EISDIR") {
+        json(404, { error: "Not found" });
+        return;
+      }
+      json(500, { error: "Request failed" });
     }
   });
 }

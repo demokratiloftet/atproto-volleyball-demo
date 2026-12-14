@@ -1,4 +1,5 @@
 import { createApp } from "./app.js";
+import { buildAuth } from "./auth-config.js";
 
 const port = Number(process.env.PORT ?? 3000);
 if (!Number.isInteger(port) || port < 1 || port > 65535)
@@ -10,6 +11,7 @@ const server = createApp({
   appName: process.env.APP_NAME,
   revision: process.env.APP_REVISION,
   announcementsRepo: process.env.ANNOUNCEMENTS_REPO,
+  auth: buildAuth(),
 });
 
 server.listen(port, host, () =>
