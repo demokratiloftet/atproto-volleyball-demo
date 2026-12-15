@@ -12,7 +12,6 @@ import { EVENT_CONTEXT } from "./event.ts";
 export function createApp(
   options: {
     publicDir?: string;
-    appName?: string;
     revision?: string;
     pdsUrl?: string;
     announcementsRepo?: string;
