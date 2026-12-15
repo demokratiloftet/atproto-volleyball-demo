@@ -1,3 +1,5 @@
+// The JSON shapes the API returns. The frontend imports these with
+// `import type`, so the server and the UI cannot drift apart.
 // Types only: imports must be `import type`, so this file adds no code.
 
 import type { InfoCard } from "atproto-info";
