@@ -1,5 +1,6 @@
 import { listPosts, resolveProfiles } from "atproto-posts/server";
-import { sortChronological, type Post, type Profile } from "atproto-posts";
+import { sortChronological } from "atproto-posts";
+import type { KnowledgeResponse } from "../api.ts";
 import { atprotoClient } from "../atproto.ts";
 
 /**
@@ -9,18 +10,10 @@ import { atprotoClient } from "../atproto.ts";
  */
 export const KNOWLEDGE_CONTEXT = "knowledge-base";
 
-export type KnowledgePage = {
-  posts: Post[];
-  /** Author DID → profile record, for display-name resolution in the browser. */
-  profiles: Record<string, Profile>;
-  /** PDS origin, so the browser can build blob URLs for post images. */
-  pdsUrl?: string;
-};
-
 export async function listKnowledge(
   pdsUrl?: string,
   repo?: string,
-): Promise<KnowledgePage> {
+): Promise<KnowledgeResponse> {
   if (!pdsUrl || !repo) return { posts: [], profiles: {} };
 
   const client = atprotoClient(pdsUrl);

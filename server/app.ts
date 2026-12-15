@@ -68,27 +68,24 @@ export function createApp(
         return;
       }
 
-      // Any read-from-PDS route goes through `postsRoute`. It is local
-      // plumbing, not toolkit material — atproto-posts stays framework-free.
-      const postsRoute = async (list: () => Promise<unknown>) => {
+      if (url.pathname === "/api/announcements") {
         try {
-          json(200, await list());
+          json(
+            200,
+            await listAnnouncements(options.pdsUrl, options.announcementsRepo),
+          );
         } catch {
           json(502, { error: "Could not reach the PDS" });
         }
-      };
-
-      if (url.pathname === "/api/announcements") {
-        await postsRoute(() =>
-          listAnnouncements(options.pdsUrl, options.announcementsRepo),
-        );
         return;
       }
 
       if (url.pathname === "/api/knowledge-base") {
-        await postsRoute(() =>
-          listKnowledge(options.pdsUrl, options.knowledgeRepo),
-        );
+        try {
+          json(200, await listKnowledge(options.pdsUrl, options.knowledgeRepo));
+        } catch {
+          json(502, { error: "Could not reach the PDS" });
+        }
         return;
       }
 

@@ -124,9 +124,10 @@ The UI components only draw what they are given. Where the data comes from is de
 Current integrations:
 
 - [`atproto-posts`](../atproto-posts) — Oppslagstavle and Kunnskapsbasen both read
-  `no.demokratiloftet.post.message` records, filtered by `context` (`"board"` and
-  `"knowledge-base"`). Oppslagstavle uses the server reader (`listPosts`); Kunnskapsbasen
-  uses the React hook (`usePosts`). See `server/routes/` and `src/knowledge/`.
+  `no.demokratiloftet.post.message` records on the server (`listPosts`), filtered
+  by `context` (`"board"` and `"knowledge-base"`). Kunnskapsbasen also uses
+  `resolveProfiles` for display names and `resolveBlobUrl` for image URLs.
+  See `server/routes/` and `src/knowledge/`.
 - [`atproto-identity`](../atproto-identity) — OIDC login via Idrettens ID, DID provisioning.
 - [`atproto-client`](../atproto-client) — thin AT Protocol RPC client used by the server.
 

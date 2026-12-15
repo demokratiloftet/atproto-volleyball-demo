@@ -2,11 +2,13 @@ import { useEffect, useState } from "react";
 import {
   displayNameFor,
   parsePost,
+  parseProfile,
   resolveBlobUrl,
   type Post,
   type PostImage,
   type Profile,
 } from "atproto-posts";
+import type { KnowledgeResponse } from "../../server/api.ts";
 import { useDemo } from "../demo/DemoContext.tsx";
 import {
   exampleKnowledgePosts,
@@ -15,12 +17,6 @@ import {
 import type { Loadable } from "../ui/loadable.ts";
 import { Notice, PageHeader, TimeAgo } from "../ui/Page.tsx";
 import styles from "./KnowledgeTab.module.css";
-
-type KnowledgePage = {
-  posts: Post[];
-  profiles: Record<string, Profile>;
-  pdsUrl?: string;
-};
 
 /**
  * Chronological feed of knowledge posts. Reads from `/api/knowledge-base`,
@@ -31,7 +27,7 @@ export function KnowledgeTab() {
   const demo = useDemo();
   const useReal = !demo.exampleData;
 
-  const real = useKnowledgePage(useReal);
+  const real = useKnowledgeResponse(useReal);
   const state = demo.present(
     real,
     { posts: exampleKnowledgePosts, profiles: exampleKnowledgeProfiles },
@@ -68,20 +64,25 @@ export function KnowledgeTab() {
   );
 }
 
-function useKnowledgePage(enabled: boolean): Loadable<KnowledgePage> {
-  const [state, setState] = useState<Loadable<KnowledgePage>>({
-    status: "loading",
-  });
+const EMPTY: KnowledgeResponse = { posts: [], profiles: {} };
+
+function useKnowledgeResponse(enabled: boolean): Loadable<KnowledgeResponse> {
+  const [state, setState] = useState<Loadable<KnowledgeResponse>>(() =>
+    enabled ? { status: "loading" } : { status: "ready", data: EMPTY },
+  );
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      setState({ status: "ready", data: EMPTY });
+      return;
+    }
     const controller = new AbortController();
     setState({ status: "loading" });
     fetch("/api/knowledge-base", { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((body: unknown) => {
         if (!controller.signal.aborted)
-          setState({ status: "ready", data: parseKnowledgePage(body) });
+          setState({ status: "ready", data: parseKnowledgeResponse(body) });
       })
       .catch(() => {
         if (!controller.signal.aborted) setState({ status: "error" });
@@ -154,7 +155,7 @@ function imageSrc(
   return resolveBlobUrl({ pdsUrl, did, blob: image.blob });
 }
 
-function parseKnowledgePage(body: unknown): KnowledgePage {
+function parseKnowledgeResponse(body: unknown): KnowledgeResponse {
   if (body === null || typeof body !== "object") {
     throw new Error("Expected a knowledge-base response object");
   }
@@ -173,9 +174,11 @@ function parseKnowledgePage(body: unknown): KnowledgePage {
         "uri" in profile &&
         "value" in profile
       ) {
+        const value = parseProfile((profile as { value: unknown }).value);
+        if (value === undefined) continue;
         profiles[did] = {
           uri: String((profile as { uri: unknown }).uri),
-          value: (profile as { value: Profile["value"] }).value,
+          value,
         };
       }
     }
