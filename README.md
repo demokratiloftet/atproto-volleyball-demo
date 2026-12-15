@@ -41,7 +41,13 @@ cp .env.example .env
 ```dotenv
 # From the dev container, the host is host.docker.internal, not 127.0.0.1.
 PDS_URL=http://host.docker.internal:2583
+
+# Repo that holds Oppslagstavle posts (context: "board").
 ANNOUNCEMENTS_REPO=alice.test
+
+# Repo that holds Kunnskapsbasen posts (context: "knowledge-base").
+# Optional; leave unset to disable the knowledge-base read against real data.
+KNOWLEDGE_REPO=rolemodels.test
 
 # For pnpm seed: the account that plays the organiser. The fixture password is in the
 # atproto-sandbox README.
@@ -65,12 +71,10 @@ atproto-sandbox loses its records when it restarts: run `pnpm seed` again afterw
 
 ```sh
 pnpm install
-pnpm dev          # API server on :3000
-pnpm exec vite    # in a second terminal: UI on :5173
+pnpm dev          # API on :3000 and UI on :5173 (concurrently)
 ```
 
-Open http://localhost:5173. `pnpm dev` does not start Vite yet (inherited from
-`atproto-starter`), so Vite runs in its own terminal for now.
+Open http://localhost:5173.
 
 ## Project layout
 
@@ -85,15 +89,16 @@ server/
   pds.ts      PDS reachability check
 src/
   App.tsx     Header, tabs and footer. Each tab is one feature folder below.
-  board/      Oppslagstavle: announcements from the organiser
-  info/       Praktisk info: info cards from the PDS, through atproto-info
-  questions/  Spørsmål og svar (placeholder)
+  board/      Oppslagstavle: announcements from the organiser (atproto-posts, server fetch)
+  knowledge/  Kunnskapsbasen: feed of content from role models (atproto-posts, usePosts hook)
+  info/       Praktisk info: draws info cards it is given
   team/       Mitt lag (placeholder)
   user/       Who is logged in, in the header (placeholder)
   demo/       Demo settings and example data. Temporary, see below.
   ui/         Small building blocks shared by the tabs
   style.css   Global styles and colour variables. Component styles are *.module.css
               next to each component.
+public/       Static files served at the site root (example images, favicons).
 scripts/
   seed.ts     Writes example info cards to a local PDS (pnpm seed)
   fixtures/   The example content seed.ts writes
@@ -113,9 +118,24 @@ docs/         Deployment notes (inherited from atproto-starter)
 ### Where the toolkit comes in
 
 The UI components only draw what they are given. Where the data comes from is decided in
-`App.tsx` or in a hook, which is where toolkit libraries plug in. For example, `InfoPage` takes
-`sections` as a prop, and `InfoTab` gets them from [`atproto-info`](../atproto-info)'s
-`useInfoForContext` hook, which loads the cards from `/api/info` and filters them by role.
+`App.tsx` or in a hook, which is where toolkit libraries plug in.
+
+Current integrations:
+
+- [`atproto-posts`](../atproto-posts) — Oppslagstavle and Kunnskapsbasen both read
+  `no.demokratiloftet.post.message` records on the server (`listPosts`), filtered
+  by `context` (`"board"` and `"knowledge-base"`). Kunnskapsbasen also uses
+  `resolveProfiles` for display names and `resolveBlobUrl` for image URLs.
+  See `server/routes/` and `src/knowledge/`.
+- [`atproto-identity`](../atproto-identity) — OIDC login via Idrettens ID, DID provisioning.
+- [`atproto-client`](../atproto-client) — thin AT Protocol RPC client used by the server.
+
+Planned:
+
+- [`atproto-info`](../atproto-info) — Praktisk info tab will switch from app-local sections
+  to `useInfoForContext` once the package's client hook ships.
+- [`atproto-roles-client`](../atproto-roles-client) — the demo-settings role picker in
+  `src/demo/DemoContext.tsx` is a stand-in for `hasRole()` from this package.
 
 ### Demo settings and example data
 

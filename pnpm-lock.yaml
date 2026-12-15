@@ -25,6 +25,9 @@ importers:
       atproto-info:
         specifier: github:demokratiloftet/atproto-info#8ecc79b472ff4b711459b1c1bc9b83540622fd1a
         version: https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/8ecc79b472ff4b711459b1c1bc9b83540622fd1a(react@19.3.1)
+      atproto-posts:
+        specifier: github:demokratiloftet/atproto-posts#826bd4b69414aab7102a9d765788efd83dbffd0c
+        version: https://codeload.github.com/demokratiloftet/atproto-posts/tar.gz/826bd4b69414aab7102a9d765788efd83dbffd0c(react@19.3.1)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -487,6 +490,16 @@ packages:
 
   atproto-info@https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/8ecc79b472ff4b711459b1c1bc9b83540622fd1a:
     resolution: {gitHosted: true, integrity: sha512-f/402reS4+kE8O7XYUq44Nj4nIs4fvOCFcGXCezbAG2WjSQbR5EQki7syzWg+1jpeGV3PcdrlQNfEGtDDWip+w==, tarball: https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/8ecc79b472ff4b711459b1c1bc9b83540622fd1a}
+    version: 0.1.0
+    engines: {node: '>=24.16 <25', pnpm: '>=11 <12'}
+    peerDependencies:
+      react: '>=18'
+    peerDependenciesMeta:
+      react:
+        optional: true
+
+  atproto-posts@https://codeload.github.com/demokratiloftet/atproto-posts/tar.gz/826bd4b69414aab7102a9d765788efd83dbffd0c:
+    resolution: {gitHosted: true, integrity: sha512-OUlpV4ozZeI0pwEdsfgDTCtga6mGGQ+BHfhPtf0vV2VxO/Xq/CXNn6xCLoGI7bn8NgKvJXWxTmktTNDYaqWcMw==, tarball: https://codeload.github.com/demokratiloftet/atproto-posts/tar.gz/826bd4b69414aab7102a9d765788efd83dbffd0c}
     version: 0.1.0
     engines: {node: '>=24.16 <25', pnpm: '>=11 <12'}
     peerDependencies:
@@ -1206,6 +1219,10 @@ snapshots:
       openid-client: 6.9.1
 
   atproto-info@https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/8ecc79b472ff4b711459b1c1bc9b83540622fd1a(react@19.3.1):
+    optionalDependencies:
+      react: 19.3.1
+
+  atproto-posts@https://codeload.github.com/demokratiloftet/atproto-posts/tar.gz/826bd4b69414aab7102a9d765788efd83dbffd0c(react@19.3.1):
     optionalDependencies:
       react: 19.3.1
 

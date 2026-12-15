@@ -5,16 +5,17 @@ import type { AuthContext } from "atproto-identity";
 import { handleAuthRequest } from "atproto-identity/server";
 import { pdsStatus } from "./pds.ts";
 import { listAnnouncements } from "./routes/announcements.ts";
+import { listKnowledge } from "./routes/knowledge.ts";
 import { createInfoCards } from "./routes/info.ts";
 import { EVENT_CONTEXT } from "./event.ts";
 
 export function createApp(
   options: {
     publicDir?: string;
-    appName?: string;
     revision?: string;
     pdsUrl?: string;
     announcementsRepo?: string;
+    knowledgeRepo?: string;
     auth?: AuthContext;
   } = {},
 ) {
@@ -73,6 +74,15 @@ export function createApp(
             200,
             await listAnnouncements(options.pdsUrl, options.announcementsRepo),
           );
+        } catch {
+          json(502, { error: "Could not reach the PDS" });
+        }
+        return;
+      }
+
+      if (url.pathname === "/api/knowledge-base") {
+        try {
+          json(200, await listKnowledge(options.pdsUrl, options.knowledgeRepo));
         } catch {
           json(502, { error: "Could not reach the PDS" });
         }
