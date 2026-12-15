@@ -14,8 +14,8 @@ import styles from "./App.module.css";
 // set it to false when a tab only shows real data.
 const ALL_TABS = [
   { id: "tavle", label: "Oppslagstavle", built: true, exampleData: true },
-  { id: "kunnskap", label: "Kunnskapsbasen", built: true, exampleData: true },
   { id: "info", label: "Praktisk info", built: true, exampleData: false },
+  { id: "kunnskap", label: "Kunnskapsbasen", built: true, exampleData: true },
   { id: "lag", label: "Mitt lag", built: false, exampleData: true },
 ] as const;
 
