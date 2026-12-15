@@ -53,6 +53,15 @@ export function createApp(
         return;
       }
 
+      if (
+        url.pathname.startsWith("/api/") &&
+        auth &&
+        !auth.service.current(req)
+      ) {
+        json(401, { error: "Authentication required" });
+        return;
+      }
+
       if (url.pathname === "/api/pds") {
         json(200, await pdsStatus(options.pdsUrl));
         return;
