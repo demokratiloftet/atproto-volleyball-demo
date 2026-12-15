@@ -15,6 +15,16 @@ export function buildAuth(): AuthContext | undefined {
   const origin = process.env.APP_ORIGIN;
   if (!origin) return undefined;
 
+  const encryptionKey = process.env.AUTH_ENCRYPTION_KEY;
+  // atproto-identity auto-generates and persists an encryption key when the
+  // env is unset. That is fine in dev, but in prod the key must come from a
+  // secrets manager so sessions survive container restarts / volume wipes.
+  if (origin.startsWith("https://") && !encryptionKey) {
+    throw new Error(
+      "AUTH_ENCRYPTION_KEY is required in production. Generate with `openssl rand -hex 32` and inject via your secrets manager.",
+    );
+  }
+
   const issuer = process.env.NIF_OIDC_ISSUER;
   const clientId = process.env.NIF_OIDC_CLIENT_ID;
   const pdsUrl = process.env.PDS_URL;
@@ -22,7 +32,7 @@ export function buildAuth(): AuthContext | undefined {
   return createAuth({
     origin,
     storePath: process.env.AUTH_STORE_PATH ?? "./private-auth-data",
-    encryptionKey: process.env.AUTH_ENCRYPTION_KEY,
+    encryptionKey,
     pdsUrl,
     plcUrl: process.env.PLC_URL,
     providers:

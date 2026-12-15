@@ -28,8 +28,9 @@ docker compose up -d --wait
 curl http://127.0.0.1:2583/xrpc/_health
 ```
 
-It creates the fixture accounts `organiser.test` and `issuer.test` (password
-`local-sandbox-only`). All data is discarded when the sandbox restarts.
+It creates the fixture accounts `alice.test`, `bob.test` and `carol.test` (password
+`local-sandbox-only`). This app uses `alice.test` as the organiser. All data is discarded
+when the sandbox restarts.
 
 ### 2. Configure
 
@@ -42,12 +43,29 @@ cp .env.example .env
 PDS_URL=http://host.docker.internal:2583
 
 # Repo that holds Oppslagstavle posts (context: "board").
-ANNOUNCEMENTS_REPO=organiser.test
+ANNOUNCEMENTS_REPO=alice.test
 
 # Repo that holds Kunnskapsbasen posts (context: "knowledge-base").
 # Optional; leave unset to disable the knowledge-base read against real data.
 KNOWLEDGE_REPO=rolemodels.test
+
+# For pnpm seed: the account that plays the organiser. The fixture password is in the
+# atproto-sandbox README.
+PDS_IDENTIFIER=alice.test
+PDS_APP_PASSWORD=
 ```
+
+### Example info cards in the PDS
+
+```sh
+pnpm seed
+```
+
+Writes the example info cards (`scripts/fixtures/infoCards.ts`) to the local PDS as the organiser, for
+the context `nm-regionlag-volleyball-2027`. It only runs against a local PDS (`localhost`,
+`127.0.0.1` or `host.docker.internal`), so made-up content cannot reach a real one. Each card has
+a fixed record key from its title, so running it again updates the cards instead of adding more.
+atproto-sandbox loses its records when it restarts: run `pnpm seed` again afterwards.
 
 ### 3. Run
 
@@ -66,6 +84,7 @@ server/
   api.ts      JSON shapes the API returns. Types only, shared with the UI.
   app.ts      HTTP server and routes
   dev.ts      Development entry
+  event.ts    Which event the app shows (its info card context). Shared with the UI.
   index.ts    Production entry
   pds.ts      PDS reachability check
 src/
@@ -81,6 +100,9 @@ src/
   style.css   Global styles and colour variables. Component styles are *.module.css
               next to each component.
 public/       Static files served at the site root (example images, favicons).
+scripts/
+  seed.ts     Writes example info cards to a local PDS (pnpm seed)
+  fixtures/   The example content seed.ts writes
 docs/         Deployment notes (inherited from atproto-starter)
 ```
 
@@ -88,7 +110,8 @@ docs/         Deployment notes (inherited from atproto-starter)
 
 1. Make a folder in `src/` with the tab's component.
 2. Add the tab to `ALL_TABS` in `src/App.tsx`, and render the component for it. Set
-   `built: false` while it is a placeholder, so it is left out of production builds.
+   `built: false` while it is a placeholder, so it is left out of production builds, and
+   `exampleData: false` once it only shows real data, so the example data banner is hidden there.
 3. If it needs data, add a route in `server/routes/` and its response type in `server/api.ts`.
    The UI imports that type with `import type`, so a change on the server shows up as a
    type error in the UI.
@@ -118,7 +141,8 @@ Planned:
 
 So the design can be reviewed before the real data exists, the app shows placeholders: the
 "Spørsmål og svar" and "Mitt lag" tabs, the user in the header, and made-up example content in
-every tab. A dark bar at the bottom of the page lets you view the app as a role (publikum,
+the tabs that have no real data yet. "Praktisk info" always shows the info cards in the PDS: run
+`pnpm seed` to fill a local one. A dark bar at the bottom of the page lets you view the app as a role (publikum,
 spiller, trener, dommer, arrangør), show a state (loading, error, empty), and turn the example
 data off to see the real data.
 
@@ -127,8 +151,8 @@ example for a design review. A normal production build has none of it. The code 
 `src/demo/`: remove a piece when the real component replaces it, for example the role picker when
 `atproto-roles-client` is in place.
 
-The example data is made up and has no phone numbers or passwords, even fake ones: info cards and
-posts are public records in a PDS, whoever the app shows them to.
+The example data and the seeded info cards are made up and have no phone numbers or passwords,
+even fake ones: info cards and posts are public records in a PDS, whoever the app shows them to.
 
 ## Scripts
 
@@ -137,7 +161,8 @@ pnpm dev           # API dev server
 pnpm build         # production build
 pnpm start         # run the production build
 pnpm test          # node --test, all server/**/*.test.ts
-pnpm typecheck     # frontend and server
+pnpm typecheck     # frontend, server and scripts
+pnpm seed          # write example info cards to the local PDS
 pnpm check         # format check, typecheck and tests (as in CI)
 pnpm format        # format with Prettier
 ```

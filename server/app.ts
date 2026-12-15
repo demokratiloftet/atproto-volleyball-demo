@@ -6,6 +6,8 @@ import { handleAuthRequest } from "atproto-identity/server";
 import { pdsStatus } from "./pds.ts";
 import { listAnnouncements } from "./routes/announcements.ts";
 import { listKnowledge } from "./routes/knowledge.ts";
+import { createInfoCards } from "./routes/info.ts";
+import { EVENT_CONTEXT } from "./event.ts";
 
 export function createApp(
   options: {
@@ -19,6 +21,7 @@ export function createApp(
 ) {
   const publicDir = resolve(options.publicDir ?? "dist/client");
   const auth = options.auth;
+  const getInfoCards = createInfoCards();
   return createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -51,6 +54,15 @@ export function createApp(
         return;
       }
 
+      if (
+        url.pathname.startsWith("/api/") &&
+        auth &&
+        !auth.service.current(req)
+      ) {
+        json(401, { error: "Authentication required" });
+        return;
+      }
+
       if (url.pathname === "/api/pds") {
         json(200, await pdsStatus(options.pdsUrl));
         return;
@@ -77,6 +89,27 @@ export function createApp(
         await postsRoute(() =>
           listKnowledge(options.pdsUrl, options.knowledgeRepo),
         );
+        return;
+      }
+
+      if (url.pathname === "/api/info") {
+        const context = url.searchParams.get("context");
+        if (context !== EVENT_CONTEXT) {
+          json(400, { error: "Unknown context" });
+          return;
+        }
+        try {
+          json(
+            200,
+            await getInfoCards(
+              context,
+              options.pdsUrl,
+              options.announcementsRepo,
+            ),
+          );
+        } catch {
+          json(502, { error: "Could not reach the PDS" });
+        }
         return;
       }
 
@@ -110,13 +143,16 @@ export function createApp(
       });
       res.end(req.method === "HEAD" ? undefined : body);
     } catch (error) {
-      if (error instanceof URIError) json(400, { error: "Invalid URL" });
-      else {
-        const code = (error as NodeJS.ErrnoException).code;
-        if (code === "ENOENT" || code === "EISDIR")
-          json(404, { error: "Not found" });
-        else json(500, { error: "Request failed" });
+      if (error instanceof URIError) {
+        json(400, { error: "Invalid URL" });
+        return;
       }
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === "ENOENT" || code === "EISDIR") {
+        json(404, { error: "Not found" });
+        return;
+      }
+      json(500, { error: "Request failed" });
     }
   });
 }
