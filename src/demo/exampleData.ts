@@ -7,7 +7,6 @@
 
 import type { Post, Profile } from "atproto-posts";
 import type { BoardItem } from "../board/Board.tsx";
-import type { Question } from "../questions/QuestionsPage.tsx";
 import type { Team } from "../team/TeamPage.tsx";
 import type { RoleId } from "./roles.ts";
 
@@ -91,55 +90,6 @@ export const exampleAnnouncements: BoardItem[] = [
     author: "Arrangør",
     createdAt: ago(60 * 26),
     audience: ["trener"],
-  },
-];
-
-// --- Spørsmål og svar -------------------------------------------------------
-
-export const exampleQuestions: Question[] = [
-  {
-    uri: uri(),
-    text: "Blir finalene på søndag strømmet gratis?",
-    askedBy: "Marthe",
-    askedAt: ago(20),
-    alsoWondering: 8,
-  },
-  {
-    uri: uri(),
-    text: "Når er innsjekk for juniorklassen?",
-    askedBy: "Lagleder, Region Nord",
-    askedAt: ago(45),
-    alsoWondering: 0,
-    audience: ["spiller", "trener"],
-    answer: {
-      text: "Innsjekk er kl. 09:00 i rom 203.",
-      answeredBy: "Sportslig leder",
-      answeredAt: ago(30),
-    },
-  },
-  {
-    uri: uri(),
-    text: "Er det lov å ta med vannflaske inn i hallen?",
-    askedBy: "Anne",
-    askedAt: ago(120),
-    alsoWondering: 14,
-    answer: {
-      text: "Ja. Det er drikkefontener ved inngang A og B.",
-      answeredBy: "Arrangør",
-      answeredAt: ago(60),
-    },
-  },
-  {
-    uri: uri(),
-    text: "Hvor finner jeg kampprogrammet?",
-    askedBy: "Jon",
-    askedAt: ago(180),
-    alsoWondering: 22,
-    answer: {
-      text: "Kampprogrammet ligger hos Profixio. Lenken finner du under Praktisk info.",
-      answeredBy: "Arrangør",
-      answeredAt: ago(150),
-    },
   },
 ];
 

@@ -92,7 +92,6 @@ src/
   board/      Oppslagstavle: announcements from the organiser (atproto-posts, server fetch)
   knowledge/  Kunnskapsbasen: feed of content from role models (atproto-posts, usePosts hook)
   info/       Praktisk info: draws info cards it is given
-  questions/  Spørsmål og svar (placeholder)
   team/       Mitt lag (placeholder)
   user/       Who is logged in, in the header (placeholder)
   demo/       Demo settings and example data. Temporary, see below.

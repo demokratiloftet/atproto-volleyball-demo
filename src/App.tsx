@@ -5,7 +5,6 @@ import { DemoProvider, SHOW_PLACEHOLDERS } from "./demo/DemoContext.tsx";
 import { InfoTab } from "./info/InfoTab.tsx";
 import { KnowledgeTab } from "./knowledge/KnowledgeTab.tsx";
 import { PdsStatus } from "./PdsStatus.tsx";
-import { QuestionsPage } from "./questions/QuestionsPage.tsx";
 import { TeamPage } from "./team/TeamPage.tsx";
 import { UserMenu } from "./user/UserMenu.tsx";
 import styles from "./App.module.css";
@@ -17,12 +16,6 @@ const ALL_TABS = [
   { id: "tavle", label: "Oppslagstavle", built: true, exampleData: true },
   { id: "kunnskap", label: "Kunnskapsbasen", built: true, exampleData: true },
   { id: "info", label: "Praktisk info", built: true, exampleData: false },
-  {
-    id: "sporsmal",
-    label: "Spørsmål og svar",
-    built: false,
-    exampleData: true,
-  },
   { id: "lag", label: "Mitt lag", built: false, exampleData: true },
 ] as const;
 
@@ -94,7 +87,6 @@ function Shell() {
         {tab === "tavle" && <Board />}
         {tab === "kunnskap" && <KnowledgeTab />}
         {tab === "info" && <InfoTab />}
-        {tab === "sporsmal" && <QuestionsPage />}
         {tab === "lag" && <TeamPage />}
       </main>
 
