@@ -159,7 +159,9 @@ function parseKnowledgePage(body: unknown): KnowledgePage {
     throw new Error("Expected a knowledge-base response object");
   }
   const b = body as { posts?: unknown; profiles?: unknown; pdsUrl?: unknown };
-  const posts = Array.isArray(b.posts) ? b.posts.flatMap(parsePostEnvelope) : [];
+  const posts = Array.isArray(b.posts)
+    ? b.posts.flatMap(parsePostEnvelope)
+    : [];
   const profiles: Record<string, Profile> = {};
   if (b.profiles !== null && typeof b.profiles === "object") {
     for (const [did, profile] of Object.entries(
