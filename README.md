@@ -40,19 +40,23 @@ cp .env.example .env
 ```dotenv
 # From the dev container, the host is host.docker.internal, not 127.0.0.1.
 PDS_URL=http://host.docker.internal:2583
+
+# Repo that holds Oppslagstavle posts (context: "board").
 ANNOUNCEMENTS_REPO=organiser.test
+
+# Repo that holds Kunnskapsbasen posts (context: "knowledge-base").
+# Optional; leave unset to disable the knowledge-base read against real data.
+KNOWLEDGE_REPO=rolemodels.test
 ```
 
 ### 3. Run
 
 ```sh
 pnpm install
-pnpm dev          # API server on :3000
-pnpm exec vite    # in a second terminal: UI on :5173
+pnpm dev          # API on :3000 and UI on :5173 (concurrently)
 ```
 
-Open http://localhost:5173. `pnpm dev` does not start Vite yet (inherited from
-`atproto-starter`), so Vite runs in its own terminal for now.
+Open http://localhost:5173.
 
 ## Project layout
 
@@ -66,7 +70,8 @@ server/
   pds.ts      PDS reachability check
 src/
   App.tsx     Header, tabs and footer. Each tab is one feature folder below.
-  board/      Oppslagstavle: announcements from the organiser
+  board/      Oppslagstavle: announcements from the organiser (atproto-posts, server fetch)
+  knowledge/  Kunnskapsbasen: feed of content from role models (atproto-posts, usePosts hook)
   info/       Praktisk info: draws info cards it is given
   questions/  Spørsmål og svar (placeholder)
   team/       Mitt lag (placeholder)
@@ -75,6 +80,7 @@ src/
   ui/         Small building blocks shared by the tabs
   style.css   Global styles and colour variables. Component styles are *.module.css
               next to each component.
+public/       Static files served at the site root (example images, favicons).
 docs/         Deployment notes (inherited from atproto-starter)
 ```
 
@@ -90,9 +96,23 @@ docs/         Deployment notes (inherited from atproto-starter)
 ### Where the toolkit comes in
 
 The UI components only draw what they are given. Where the data comes from is decided in
-`App.tsx` or in a hook, which is where toolkit libraries plug in. For example, `InfoPage` takes
-`sections` as a prop; `InfoTab` provides them, and once [`atproto-info`](../atproto-info) is
-installed, its `useInfoForContext` hook does that (LOFT-204).
+`App.tsx` or in a hook, which is where toolkit libraries plug in.
+
+Current integrations:
+
+- [`atproto-posts`](../atproto-posts) — Oppslagstavle and Kunnskapsbasen both read
+  `no.demokratiloftet.post.message` records, filtered by `context` (`"board"` and
+  `"knowledge-base"`). Oppslagstavle uses the server reader (`listPosts`); Kunnskapsbasen
+  uses the React hook (`usePosts`). See `server/routes/` and `src/knowledge/`.
+- [`atproto-identity`](../atproto-identity) — OIDC login via Idrettens ID, DID provisioning.
+- [`atproto-client`](../atproto-client) — thin AT Protocol RPC client used by the server.
+
+Planned:
+
+- [`atproto-info`](../atproto-info) — Praktisk info tab will switch from app-local sections
+  to `useInfoForContext` once the package's client hook ships.
+- [`atproto-roles-client`](../atproto-roles-client) — the demo-settings role picker in
+  `src/demo/DemoContext.tsx` is a stand-in for `hasRole()` from this package.
 
 ### Demo settings and example data
 

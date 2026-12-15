@@ -24,6 +24,7 @@
   "dependencies": {
     "atproto-client": "github:demokratiloftet/atproto-client#efb5a033b529a84c4fd66390eb0597a33064b924",
     "atproto-identity": "github:demokratiloftet/atproto-identity#6f5d2142cf8a9f8bc88f156e3de458fbbf32e858",
+    "atproto-posts": "link:../atproto-posts/packages/posts",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

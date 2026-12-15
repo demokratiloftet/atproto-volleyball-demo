@@ -22,6 +22,9 @@ importers:
       atproto-identity:
         specifier: github:demokratiloftet/atproto-identity#6f5d2142cf8a9f8bc88f156e3de458fbbf32e858
         version: https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/6f5d2142cf8a9f8bc88f156e3de458fbbf32e858
+      atproto-posts:
+        specifier: link:../atproto-posts/packages/posts
+        version: link:../atproto-posts/packages/posts
       react:
         specifier: 19.3.1
         version: 19.3.1

@@ -1,17 +1,13 @@
+import { listPosts } from "atproto-posts/server";
+import { sortChronological } from "atproto-posts";
 import type { Announcement } from "../api.ts";
 import { atprotoClient } from "../atproto.ts";
 
-// Placeholder collection until the project decides its Lexicon root.
-export const ANNOUNCEMENT_COLLECTION = "no.demokratiloftet.demo.announcement";
-
-function parseAnnouncement(
-  uri: string,
-  value: Record<string, unknown>,
-): Announcement | undefined {
-  return typeof value.text === "string" && typeof value.createdAt === "string"
-    ? { uri, text: value.text, createdAt: value.createdAt }
-    : undefined;
-}
+/**
+ * Board posts are `atproto-posts` records tagged with this context.
+ * The same repo may hold posts for other contexts (e.g. the knowledge base).
+ */
+export const BOARD_CONTEXT = "board";
 
 export async function listAnnouncements(
   pdsUrl?: string,
@@ -19,19 +15,17 @@ export async function listAnnouncements(
 ): Promise<Announcement[]> {
   if (!pdsUrl || !repo) return [];
 
-  // Returns the first page only. Follow `page.cursor` when a collection can
-  // hold more than one page.
-  const page = await atprotoClient(pdsUrl).rpc("com.atproto.repo.listRecords", {
+  // Returns the first page only. Follow `cursor` when a collection can hold
+  // more than one page.
+  const { posts } = await listPosts(atprotoClient(pdsUrl), {
     repo,
-    collection: ANNOUNCEMENT_COLLECTION,
+    context: BOARD_CONTEXT,
     limit: 50,
   });
 
-  const announcements = page.records.flatMap((r) => {
-    const parsed = parseAnnouncement(r.uri, r.value);
-    return parsed === undefined ? [] : [parsed];
-  });
-
-  // App convention: chronological, newest first, no ranking.
-  return announcements.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return sortChronological(posts).map(({ uri, value }) => ({
+    uri,
+    text: value.text,
+    createdAt: value.createdAt,
+  }));
 }

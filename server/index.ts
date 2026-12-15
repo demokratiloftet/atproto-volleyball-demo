@@ -10,6 +10,7 @@ const server = createApp({
   pdsUrl: process.env.PDS_URL,
   revision: process.env.APP_REVISION,
   announcementsRepo: process.env.ANNOUNCEMENTS_REPO,
+  knowledgeRepo: process.env.KNOWLEDGE_REPO,
   auth: buildAuth(),
 });
 

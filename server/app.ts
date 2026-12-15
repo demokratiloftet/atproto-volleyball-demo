@@ -5,6 +5,7 @@ import type { AuthContext } from "atproto-identity";
 import { handleAuthRequest } from "atproto-identity/server";
 import { pdsStatus } from "./pds.ts";
 import { listAnnouncements } from "./routes/announcements.ts";
+import { listKnowledge } from "./routes/knowledge.ts";
 
 export function createApp(
   options: {
@@ -12,6 +13,7 @@ export function createApp(
     revision?: string;
     pdsUrl?: string;
     announcementsRepo?: string;
+    knowledgeRepo?: string;
     auth?: AuthContext;
   } = {},
 ) {
@@ -54,15 +56,27 @@ export function createApp(
         return;
       }
 
-      if (url.pathname === "/api/announcements") {
+      // Any read-from-PDS route goes through `postsRoute`. It is local
+      // plumbing, not toolkit material — atproto-posts stays framework-free.
+      const postsRoute = async (list: () => Promise<unknown>) => {
         try {
-          json(
-            200,
-            await listAnnouncements(options.pdsUrl, options.announcementsRepo),
-          );
+          json(200, await list());
         } catch {
           json(502, { error: "Could not reach the PDS" });
         }
+      };
+
+      if (url.pathname === "/api/announcements") {
+        await postsRoute(() =>
+          listAnnouncements(options.pdsUrl, options.announcementsRepo),
+        );
+        return;
+      }
+
+      if (url.pathname === "/api/knowledge-base") {
+        await postsRoute(() =>
+          listKnowledge(options.pdsUrl, options.knowledgeRepo),
+        );
         return;
       }
 

@@ -5,6 +5,7 @@
 // No phone numbers or passwords, even made-up ones: info cards and posts are
 // public records in a PDS, readable by anyone, whoever the app shows them to.
 
+import type { Post, Profile } from "atproto-posts";
 import type { BoardItem } from "../board/Board.tsx";
 import type { InfoSection } from "../info/InfoPage.tsx";
 import type { Question } from "../questions/QuestionsPage.tsx";
@@ -272,6 +273,101 @@ export const exampleQuestions: Question[] = [
       answeredAt: ago(150),
     },
   },
+];
+
+// --- Kunnskapsbasen -------------------------------------------------------
+
+/**
+ * Posts in the knowledge base. Real records live in each author's PDS repo;
+ * here they are shaped as if already read, so the design can be reviewed
+ * before the compose flow exists.
+ *
+ * Example images use an `example:` prefix on the blob ref. The UI treats
+ * these as static files under `/examples/`, since a mock repo has no real
+ * blob to fetch. Real posts use a normal blob CID.
+ */
+function knowledgePost(
+  author: string,
+  value: Omit<Post["value"], "$type" | "context">,
+): Post {
+  return {
+    uri: uri(),
+    author,
+    value: {
+      $type: "no.demokratiloftet.post.message",
+      context: "knowledge-base",
+      ...value,
+    },
+  };
+}
+
+function exampleImage(path: string, alt: string): Post["value"]["image"] {
+  return {
+    blob: {
+      $type: "blob",
+      ref: { $link: `example:${path}` },
+      mimeType: "image/svg+xml",
+      size: 0,
+    },
+    alt,
+  };
+}
+
+/** Example author DIDs, so posts and display names stay in step. */
+const INGRID = "did:plc:example-ingrid";
+const MORTEN = "did:plc:example-morten";
+const LENA = "did:plc:example-lena";
+const TOBIAS = "did:plc:example-tobias";
+
+/** Stand-in profiles for example authors, shaped like the real
+ * `resolveProfiles` result so the UI treats both modes identically. */
+export const exampleKnowledgeProfiles: Record<string, Profile> = {
+  [INGRID]: profile(INGRID, "Ingrid Lie · Ernæringsfysiolog"),
+  [MORTEN]: profile(MORTEN, "Morten Strand · Trener"),
+  [LENA]: profile(LENA, "Lena Aas · Fysioterapeut"),
+  [TOBIAS]: profile(TOBIAS, "Tobias Reite · Idrettspsykolog"),
+};
+
+function profile(did: string, displayName: string): Profile {
+  return {
+    uri: `at://${did}/app.bsky.actor.profile/self`,
+    value: { displayName },
+  };
+}
+
+export const exampleKnowledgePosts: Post[] = [
+  knowledgePost(INGRID, {
+    text: "Restitusjon starter før du dusjer. 30 minutter etter kampen bør du ha fått i deg væske og karbohydrater — kroppen fyller på glykogenlagrene mye raskere i dette vinduet. En banan og en halv liter vann holder.",
+    image: exampleImage(
+      "/examples/nutrition.svg",
+      "Varmt gult lys over frukt på et bord.",
+    ),
+    createdAt: ago(45),
+  }),
+  knowledgePost(MORTEN, {
+    text: "Hopp aldri rett ut i serve-trening. 5 minutter lett løp og dynamisk tøyning av hofter og skuldre først — det reduserer skaderisiko og gir bedre serve fra første ball.",
+    createdAt: ago(180),
+  }),
+  knowledgePost(LENA, {
+    text: "Smerter i kneet etter mange hopp? Is i 10 minutter, elevasjon, og snakk med fysio før neste kamp. Å spille gjennom akutt smerte er den dyreste snarveien som finnes.",
+    image: exampleImage(
+      "/examples/recovery.svg",
+      "Rolige blå toner som assosieres med restitusjon.",
+    ),
+    createdAt: ago(60 * 5),
+  }),
+  knowledgePost(INGRID, {
+    text: "Mellom kampene slår en banan og et glass vann energidrikk hver gang. Fruktsukker og kalium gir rask energi uten å overbelaste magen.",
+    createdAt: ago(60 * 10),
+  }),
+  knowledgePost(TOBIAS, {
+    text: "Nervøs før finalen? Pust inn i fire, hold i fire, pust ut i seks. Tre runder før oppkast så faller pulsen og hodet klarner. Kroppen vet ikke forskjell på trening og konkurranse — det er du som bestemmer det.",
+    image: exampleImage(
+      "/examples/mindset.svg",
+      "Rolige konsentriske sirkler som symboliserer fokus.",
+    ),
+    createdAt: ago(60 * 24),
+  }),
 ];
 
 // --- Mitt lag -------------------------------------------------------------
