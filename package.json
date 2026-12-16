@@ -25,6 +25,8 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@digdir/designsystemet-css": "1.25.0",
+    "@digdir/designsystemet-react": "1.25.0",
     "atproto-client": "github:demokratiloftet/atproto-client#efb5a033b529a84c4fd66390eb0597a33064b924",
     "atproto-identity": "github:demokratiloftet/atproto-identity#8b1faf6739af7d927973a00632e59d73fd95579d",
     "atproto-info": "github:demokratiloftet/atproto-info#8ecc79b472ff4b711459b1c1bc9b83540622fd1a",
@@ -40,7 +42,7 @@
     "concurrently": "10.0.7",
     "prettier": "3.10.2",
     "typescript": "7.0.2",
-    "vite": "8.3.8"
+    "vite": "8.4.0"
   },
   "packageManager": "pnpm@11.8.0"
 }
