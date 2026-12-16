@@ -1,8 +1,15 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Announcement } from "../../server/api.ts";
 import type { Loadable } from "../ui/loadable.ts";
 import { AudienceTag, Notice, PageHeader, Tag, TimeAgo } from "../ui/Page.tsx";
-import { Card, Heading, Paragraph } from "@digdir/designsystemet-react";
+import { useMe } from "../useMe.ts";
+import {
+  Button,
+  Card,
+  Heading,
+  Paragraph,
+  Textarea,
+} from "@digdir/designsystemet-react";
 import styles from "./Board.module.css";
 
 /**
@@ -21,10 +28,12 @@ export type BoardItem = Announcement & {
   important?: boolean;
 };
 
-function useAnnouncements(): Loadable<BoardItem[]> {
+function useAnnouncements(): [Loadable<BoardItem[]>, () => void] {
   const [state, setState] = useState<Loadable<BoardItem[]>>({
     status: "loading",
   });
+  const [nonce, setNonce] = useState(0);
+  const refresh = useCallback(() => setNonce((n) => n + 1), []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -40,14 +49,15 @@ function useAnnouncements(): Loadable<BoardItem[]> {
         if (!controller.signal.aborted) setState({ status: "error" });
       });
     return () => controller.abort();
-  }, []);
+  }, [nonce]);
 
-  return state;
+  return [state, refresh];
 }
 
 /** Announcements from the organiser: pinned first, then newest first. */
 export function Board() {
-  const state = useAnnouncements();
+  const [state, refresh] = useAnnouncements();
+  const me = useMe();
 
   return (
     <section>
@@ -55,6 +65,8 @@ export function Board() {
         title="Oppslagstavle"
         intro="Beskjeder fra arrangøren, nyeste først."
       />
+
+      {me?.role === "arrangor" && <PublishForm onPublished={refresh} />}
 
       {state.status === "loading" ? (
         <Notice>Laster…</Notice>
@@ -64,6 +76,69 @@ export function Board() {
         <Posts items={state.data} />
       )}
     </section>
+  );
+}
+
+function PublishForm({ onPublished }: { onPublished: () => void }) {
+  const [text, setText] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async () => {
+    const value = text.trim();
+    if (!value || submitting) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const r = await fetch("/api/announcements", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: value }),
+      });
+      if (!r.ok) {
+        const body = (await r.json().catch(() => ({}))) as { error?: string };
+        throw new Error(body.error ?? "Publisering feilet");
+      }
+      setText("");
+      onPublished();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Publisering feilet");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Card asChild className={styles.publish}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <Heading level={3} data-size="xs">
+          Ny beskjed
+        </Heading>
+        <Textarea
+          aria-label="Ny beskjed, synlig for alle"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          rows={3}
+          maxLength={2000}
+          placeholder="Skriv en melding til deltakerne…"
+        />
+        <div className={styles.publishActions}>
+          <Button type="submit" disabled={!text.trim() || submitting}>
+            {submitting ? "Publiserer…" : "Publiser"}
+          </Button>
+          {error && (
+            <Paragraph role="alert" className={styles.publishError}>
+              {error}
+            </Paragraph>
+          )}
+        </div>
+      </form>
+    </Card>
   );
 }
 

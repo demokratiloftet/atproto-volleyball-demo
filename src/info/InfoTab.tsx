@@ -4,6 +4,7 @@
 
 import { type LoadInfoCards, useInfoForContext } from "atproto-info/client";
 import { roleLabel } from "../roles.ts";
+import { useMe } from "../useMe.ts";
 import { InfoPage } from "./InfoPage.tsx";
 import type { InfoResponse } from "../../server/api.ts";
 import { EVENT_CONTEXT } from "../../server/event.ts";
@@ -27,14 +28,11 @@ const loadInfoCards: LoadInfoCards = async (context, signal) => {
   return data;
 };
 
-// Role filtering is disabled until NIF roles land (LOFT-247). Audience-
-// restricted cards are hidden; everyone sees what is for everyone.
-const hasNoRole = () => false;
-
 export function InfoTab() {
+  const me = useMe();
   const { sections, loading, error } = useInfoForContext(EVENT_CONTEXT, {
     load: loadInfoCards,
-    hasRole: hasNoRole,
+    hasRole: (role) => role === me?.role,
     sectionOrder: SECTION_ORDER,
   });
 

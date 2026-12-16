@@ -1,4 +1,4 @@
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
 import type { AuthContext } from "atproto-identity";
@@ -8,7 +8,22 @@ import { listAnnouncements } from "./routes/announcements.ts";
 import { listKnowledge } from "./routes/knowledge.ts";
 import { createInfoCards } from "./routes/info.ts";
 import { readBlob } from "./routes/blob.ts";
+import { publishBoardPost } from "./routes/publish.ts";
 import { EVENT_CONTEXT } from "./event.ts";
+import type { RoleId } from "./user-roles.ts";
+
+const MAX_POST_BODY = 4 * 1024;
+
+async function readJsonBody<T>(req: IncomingMessage): Promise<T> {
+  const chunks: Buffer[] = [];
+  let total = 0;
+  for await (const chunk of req) {
+    total += (chunk as Buffer).length;
+    if (total > MAX_POST_BODY) throw new Error("payload too large");
+    chunks.push(chunk as Buffer);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString("utf8")) as T;
+}
 
 export function createApp(
   options: {
@@ -17,6 +32,9 @@ export function createApp(
     pdsUrl?: string;
     announcementsRepo?: string;
     knowledgeRepos?: readonly string[];
+    /** Pilot DID → role map. Admins (arrangor) may publish board posts; all
+     *  roles are used for audience filtering on the client. */
+    userRoles?: ReadonlyMap<string, RoleId>;
     auth?: AuthContext;
   } = {},
 ) {
@@ -41,26 +59,58 @@ export function createApp(
 
     if (auth && (await handleAuthRequest(auth, req, res))) return;
 
-    if (req.method !== "GET" && req.method !== "HEAD") {
-      res.setHeader("Allow", "GET, HEAD");
-      json(405, { error: "Method not allowed" });
-      return;
-    }
-
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
+      const method = req.method ?? "GET";
 
-      if (url.pathname === "/health") {
+      if (
+        url.pathname === "/health" &&
+        (method === "GET" || method === "HEAD")
+      ) {
         json(200, { status: "ok", revision: options.revision ?? "local" });
         return;
       }
 
-      if (
-        url.pathname.startsWith("/api/") &&
-        auth &&
-        !auth.service.current(req)
-      ) {
-        json(401, { error: "Authentication required" });
+      if (url.pathname.startsWith("/api/")) {
+        const session = auth?.service.current(req);
+        if (auth && !session) {
+          json(401, { error: "Authentication required" });
+          return;
+        }
+        const role: RoleId | null = session
+          ? (options.userRoles?.get(session.did) ?? null)
+          : null;
+
+        if (url.pathname === "/api/me" && method === "GET") {
+          json(200, { did: session?.did ?? null, role });
+          return;
+        }
+
+        if (url.pathname === "/api/announcements" && method === "POST") {
+          if (!auth || !session || role !== "arrangor") {
+            json(403, { error: "Not allowed" });
+            return;
+          }
+          try {
+            const body = await readJsonBody<{ text?: unknown }>(req);
+            const text = typeof body.text === "string" ? body.text.trim() : "";
+            if (!text || text.length > 2000) {
+              json(400, { error: "Text must be 1..2000 characters" });
+              return;
+            }
+            const result = await publishBoardPost(auth, session.did, text);
+            json(201, result);
+          } catch (err) {
+            console.error("publishBoardPost failed:", err);
+            json(502, { error: "Could not publish to the PDS" });
+          }
+          return;
+        }
+      }
+
+      if (method !== "GET" && method !== "HEAD") {
+        res.setHeader("Allow", "GET, HEAD");
+        json(405, { error: "Method not allowed" });
         return;
       }
 
