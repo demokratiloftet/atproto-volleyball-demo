@@ -22,6 +22,9 @@ importers:
       '@digdir/designsystemet-react':
         specifier: 1.25.0
         version: 1.25.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      atproto-blob-proxy:
+        specifier: github:demokratiloftet/atproto-blob-proxy#4db219730666700aeceed515b857585c2298eeb0
+        version: https://codeload.github.com/demokratiloftet/atproto-blob-proxy/tar.gz/4db219730666700aeceed515b857585c2298eeb0
       atproto-client:
         specifier: github:demokratiloftet/atproto-client#efb5a033b529a84c4fd66390eb0597a33064b924
         version: https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/efb5a033b529a84c4fd66390eb0597a33064b924
@@ -561,6 +564,11 @@ packages:
     resolution: {integrity: sha512-4Dj6M28JB+oAH8kFkTLUo+a2jwOFkuqb3yucU0CANcRRUbxS0cP0nZYCGjcc3BNXwRIsUVmDGgzawme7zvJHvg==}
     engines: {node: '>=12'}
 
+  atproto-blob-proxy@https://codeload.github.com/demokratiloftet/atproto-blob-proxy/tar.gz/4db219730666700aeceed515b857585c2298eeb0:
+    resolution: {gitHosted: true, integrity: sha512-ajv1NMoSRcirJwhtV96fIkJ+T5ZuHYpjLn7zYQNRjs26B5IAHD39/VQoU4g6Hy/tbFw9uAsB7FV8AASa4P/jVA==, tarball: https://codeload.github.com/demokratiloftet/atproto-blob-proxy/tar.gz/4db219730666700aeceed515b857585c2298eeb0}
+    version: 0.1.0
+    engines: {node: '>=24.16 <25', pnpm: '>=11 <12'}
+
   atproto-client@https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/efb5a033b529a84c4fd66390eb0597a33064b924:
     resolution: {gitHosted: true, tarball: https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/efb5a033b529a84c4fd66390eb0597a33064b924}
     version: 0.1.0
@@ -737,6 +745,9 @@ packages:
 
   lru-cache@10.4.3:
     resolution: {integrity: sha512-JNAzZcXrCt42VGLuYz0zfAzDfAvJWW6AfYlDBQyDV5DClI2m5sAmK+OIO7s59XfsRsWHp02jAJrRadPRGTt6SQ==}
+
+  multiformats@13.3.1:
+    resolution: {integrity: sha512-QxowxTNwJ3r5RMctoGA5p13w5RbRT2QDkoM+yFlqfLiioBp78nhDjnRLvmSBI9+KAqN4VdgOVWM9c0CHd86m3g==}
 
   multiformats@13.4.2:
     resolution: {integrity: sha512-eh6eHCrRi1+POZ3dA+Dq1C6jhP1GNtr9CRINMb67OKzqW9I5DUuZM/3jLPlzhgpGeiNUlEGEbkCYChXMCc/8DQ==}
@@ -1368,6 +1379,11 @@ snapshots:
 
   ansi-styles@6.2.3: {}
 
+  atproto-blob-proxy@https://codeload.github.com/demokratiloftet/atproto-blob-proxy/tar.gz/4db219730666700aeceed515b857585c2298eeb0:
+    dependencies:
+      '@atproto/did': 0.5.7
+      multiformats: 13.3.1
+
   atproto-client@https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/efb5a033b529a84c4fd66390eb0597a33064b924:
     dependencies:
       '@atproto/crypto': 0.5.9
@@ -1488,6 +1504,8 @@ snapshots:
       lightningcss-win32-x64-msvc: 1.33.0
 
   lru-cache@10.4.3: {}
+
+  multiformats@13.3.1: {}
 
   multiformats@13.4.2: {}
 

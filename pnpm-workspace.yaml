@@ -2,6 +2,8 @@ allowBuilds:
   # atproto-client is a TypeScript package installed from git. Its `prepare`
   # script runs `tsc` to compile dist/ before consumers import it.
   atproto-client@https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/efb5a033b529a84c4fd66390eb0597a33064b924: true
+  # atproto-blob-proxy: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
+  atproto-blob-proxy@https://codeload.github.com/demokratiloftet/atproto-blob-proxy/tar.gz/4db219730666700aeceed515b857585c2298eeb0: true
   # atproto-identity: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
   atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/8b1faf6739af7d927973a00632e59d73fd95579d: true
   # atproto-info: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
