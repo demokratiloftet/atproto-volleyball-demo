@@ -12,6 +12,8 @@ export type SeedPost = {
   text: string;
   /** Minutes before now, so timestamps look recent. */
   ageMinutes: number;
+  /** Optional image attachment. Path is relative to the repo root. */
+  image?: { file: string; alt: string; mimeType: string };
 };
 
 export const examplePosts: SeedPost[] = [
@@ -38,6 +40,11 @@ export const examplePosts: SeedPost[] = [
     context: "knowledge-base",
     ageMinutes: 45,
     text: "Restitusjon starter før du dusjer. 30 minutter etter kampen bør du ha fått i deg væske og karbohydrater — glykogenlagrene fylles raskere i dette vinduet.",
+    image: {
+      file: "scripts/fixtures/images/nutrition.svg",
+      alt: "Varmt gult lys over frukt på et bord.",
+      mimeType: "image/svg+xml",
+    },
   },
   {
     rkey: "oppvarming",

@@ -7,6 +7,7 @@ import { pdsStatus } from "./pds.ts";
 import { listAnnouncements } from "./routes/announcements.ts";
 import { listKnowledge } from "./routes/knowledge.ts";
 import { createInfoCards } from "./routes/info.ts";
+import { readBlob } from "./routes/blob.ts";
 import { EVENT_CONTEXT } from "./event.ts";
 
 export function createApp(
@@ -86,6 +87,24 @@ export function createApp(
             200,
             await listKnowledge(options.pdsUrl, options.knowledgeRepos),
           );
+        } catch {
+          json(502, { error: "Could not reach the PDS" });
+        }
+        return;
+      }
+
+      if (url.pathname === "/api/blob") {
+        const did = url.searchParams.get("did") ?? "";
+        const cid = url.searchParams.get("cid") ?? "";
+        try {
+          const blob = await readBlob(options.pdsUrl, did, cid);
+          if (blob.body === null) {
+            res.writeHead(blob.status);
+            res.end();
+            return;
+          }
+          res.writeHead(blob.status, blob.headers);
+          res.end(blob.body);
         } catch {
           json(502, { error: "Could not reach the PDS" });
         }

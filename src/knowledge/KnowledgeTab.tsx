@@ -3,7 +3,6 @@ import {
   displayNameFor,
   parsePost,
   parseProfile,
-  resolveBlobUrl,
   type Post,
   type PostImage,
   type Profile,
@@ -15,8 +14,9 @@ import styles from "./KnowledgeTab.module.css";
 
 /**
  * Chronological feed of knowledge posts. Reads from `/api/knowledge-base`,
- * which returns posts, author profiles (for display names) and the PDS
- * origin (for blob URLs) in one envelope.
+ * which returns posts and author profiles for display-name resolution. Image
+ * blobs are fetched through `/api/blob` so the browser never touches the PDS
+ * directly.
  */
 export function KnowledgeTab() {
   const state = useKnowledgeResponse();
@@ -41,7 +41,6 @@ export function KnowledgeTab() {
               <FeedPost
                 post={post}
                 profile={state.data.profiles[post.author]}
-                pdsUrl={state.data.pdsUrl}
               />
             </li>
           ))}
@@ -76,11 +75,9 @@ function useKnowledgeResponse(): Loadable<KnowledgeResponse> {
 function FeedPost({
   post,
   profile,
-  pdsUrl,
 }: {
   post: Post;
   profile: Profile | undefined;
-  pdsUrl: string | undefined;
 }) {
   return (
     <article className={styles.post}>
@@ -94,24 +91,15 @@ function FeedPost({
         <TimeAgo iso={post.value.createdAt} />
       </header>
       {post.value.image !== undefined && (
-        <FeedImage image={post.value.image} did={post.author} pdsUrl={pdsUrl} />
+        <FeedImage image={post.value.image} did={post.author} />
       )}
       <p className={styles.text}>{post.value.text}</p>
     </article>
   );
 }
 
-function FeedImage({
-  image,
-  did,
-  pdsUrl,
-}: {
-  image: PostImage;
-  did: string;
-  pdsUrl: string | undefined;
-}) {
-  const src = imageSrc(image, did, pdsUrl);
-  if (src === undefined) return null;
+function FeedImage({ image, did }: { image: PostImage; did: string }) {
+  const src = `/api/blob?did=${encodeURIComponent(did)}&cid=${encodeURIComponent(image.blob.ref.$link)}`;
   return (
     <figure className={styles.figure}>
       <img src={src} alt={image.alt} className={styles.image} />
@@ -119,20 +107,11 @@ function FeedImage({
   );
 }
 
-function imageSrc(
-  image: PostImage,
-  did: string,
-  pdsUrl: string | undefined,
-): string | undefined {
-  if (pdsUrl === undefined) return undefined;
-  return resolveBlobUrl({ pdsUrl, did, blob: image.blob });
-}
-
 function parseKnowledgeResponse(body: unknown): KnowledgeResponse {
   if (body === null || typeof body !== "object") {
     throw new Error("Expected a knowledge-base response object");
   }
-  const b = body as { posts?: unknown; profiles?: unknown; pdsUrl?: unknown };
+  const b = body as { posts?: unknown; profiles?: unknown };
   const posts = Array.isArray(b.posts)
     ? b.posts.flatMap(parsePostEnvelope)
     : [];
@@ -156,11 +135,7 @@ function parseKnowledgeResponse(body: unknown): KnowledgeResponse {
       }
     }
   }
-  return {
-    posts,
-    profiles,
-    pdsUrl: typeof b.pdsUrl === "string" ? b.pdsUrl : undefined,
-  };
+  return { posts, profiles };
 }
 
 function parsePostEnvelope(item: unknown): Post[] {

@@ -9,11 +9,12 @@
 // updated rather than written twice. atproto-sandbox loses its records when
 // it restarts; run this again afterwards.
 
+import { readFileSync } from "node:fs";
 import { INFO_CARD_COLLECTION } from "atproto-info";
 import { atprotoClient } from "../server/atproto.ts";
 import { EVENT_CONTEXT } from "../server/event.ts";
 import { exampleInfo } from "./fixtures/infoCards.ts";
-import { examplePosts } from "./fixtures/posts.ts";
+import { examplePosts, type SeedPost } from "./fixtures/posts.ts";
 
 const POST_COLLECTION = "no.demokratiloftet.post.message";
 const PROFILE_COLLECTION = "app.bsky.actor.profile";
@@ -112,6 +113,9 @@ async function main() {
 
   const now = Date.now();
   for (const post of examplePosts) {
+    const image = post.image
+      ? await uploadBlob(pdsUrl, session.accessJwt, post.image)
+      : undefined;
     await client.rpc(
       "com.atproto.repo.putRecord",
       {
@@ -122,14 +126,42 @@ async function main() {
           $type: POST_COLLECTION,
           context: post.context,
           text: post.text,
+          ...(image ? { image } : {}),
           createdAt: new Date(now - post.ageMinutes * 60_000).toISOString(),
         },
       },
       session,
     );
-    console.log(`  post / ${post.context} / ${post.rkey}`);
+    console.log(
+      `  post / ${post.context} / ${post.rkey}${image ? " (+image)" : ""}`,
+    );
   }
   console.log(`Wrote ${examplePosts.length} posts to ${identifier}.`);
+}
+
+/** Uploads bytes to `com.atproto.repo.uploadBlob` and returns the image
+ *  record shape used by `no.demokratiloftet.post.message`. */
+async function uploadBlob(
+  pdsUrl: string,
+  accessJwt: string,
+  spec: NonNullable<SeedPost["image"]>,
+): Promise<{ blob: unknown; alt: string }> {
+  const body = readFileSync(spec.file);
+  const res = await fetch(`${pdsUrl}/xrpc/com.atproto.repo.uploadBlob`, {
+    method: "POST",
+    headers: {
+      "Content-Type": spec.mimeType,
+      Authorization: `Bearer ${accessJwt}`,
+    },
+    body,
+  });
+  if (!res.ok) {
+    throw new Error(
+      `uploadBlob failed for ${spec.file}: ${res.status} ${await res.text()}`,
+    );
+  }
+  const { blob } = (await res.json()) as { blob: unknown };
+  return { blob, alt: spec.alt };
 }
 
 main().catch((error: unknown) => {
