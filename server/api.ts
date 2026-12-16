@@ -19,3 +19,21 @@ export type Announcement = { uri: string; text: string; createdAt: string };
  * order. The browser filters them by role and groups them into sections.
  */
 export type InfoResponse = InfoCard[];
+
+/**
+ * `GET /api/team`: the team group, read from its group host. `name` is `null`
+ * when no group is configured, or the group shows its profile only to
+ * members. `members` is empty until an admin of the group has approved the
+ * app (`connected`), which they do at `/api/team/connect` when `canConnect`.
+ */
+export type TeamResponse = {
+  name: string | null;
+  connected: boolean;
+  canConnect: boolean;
+  members: {
+    did: string;
+    handle?: string;
+    roles: string[];
+    confirmed: boolean;
+  }[];
+};

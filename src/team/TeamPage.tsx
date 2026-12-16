@@ -1,7 +1,11 @@
 // "Mitt lag": the closed group for the user's team, with internal messages and
-// the member list. A placeholder until atproto-groups and membership-sync
-// exist: membership will come from club role attestations.
+// the member list. The team is a group on a group host, read through the
+// server's /api/team (LOFT-129): its name, and its members once an admin of
+// the group has connected the app. Messages are still to come; membership
+// will come from club role attestations.
 
+import { useEffect, useState } from "react";
+import type { TeamResponse } from "../../server/api.ts";
 import { useDemo } from "../demo/DemoContext.tsx";
 import { exampleTeam } from "../demo/exampleData.ts";
 import type { RoleId } from "../demo/roles.ts";
@@ -24,19 +28,57 @@ export type Team = {
   messages: TeamMessage[];
   /** Some of the members; the rest are counted in `memberCount`. */
   members: { name: string; role?: string; isYou?: RoleId }[];
+  /**
+   * Real groups only: where an admin connects the app to the group, while it
+   * isn't connected and so can't read the members.
+   */
+  connectUrl?: string;
 };
 
-// No real data source yet.
-const NO_DATA: Loadable<Team | undefined> = {
-  status: "ready",
-  data: undefined,
-};
+/** The team group as the page shows it. No messages yet. */
+function toTeam(team: TeamResponse): Team | undefined {
+  if (team.name === null) return undefined;
+  return {
+    name: team.name,
+    memberCount: team.members.length,
+    messages: [],
+    members: team.members.map((member) => ({
+      name: member.handle ?? member.did,
+      role:
+        member.roles.join(", ") + (member.confirmed ? "" : " (ikke bekreftet)"),
+    })),
+    connectUrl:
+      !team.connected && team.canConnect ? "/api/team/connect" : undefined,
+  };
+}
+
+/** The team group from the server. `undefined` when none is configured. */
+function useTeam(): Loadable<Team | undefined> {
+  const [state, setState] = useState<Loadable<Team | undefined>>({
+    status: "loading",
+  });
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/team", { signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`Failed to load team: ${res.status}`);
+        const team: TeamResponse = await res.json();
+        setState({ status: "ready", data: toTeam(team) });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setState({ status: "error" });
+      });
+    return () => controller.abort();
+  }, []);
+  return state;
+}
 
 const TEAM_ROLES: readonly string[] = ["spiller", "trener"];
 
 export function TeamPage() {
   const demo = useDemo();
-  const state = demo.present<Team | undefined>(NO_DATA, exampleTeam, {
+  const team = useTeam();
+  const state = demo.present<Team | undefined>(team, exampleTeam, {
     ...exampleTeam,
     messages: [],
   });
@@ -90,6 +132,14 @@ function TeamContent({ team, canPost }: { team: Team; canPost: boolean }) {
             <Tag tone="neutral">Lukket gruppe</Tag>
           </p>
         </div>
+
+        {team.connectUrl !== undefined && (
+          <Notice>
+            Demoen er ikke koblet til laget ennå, så medlemmene vises ikke.{" "}
+            <a href={team.connectUrl}>Koble til laget</a> (krever at du er admin
+            i gruppa).
+          </Notice>
+        )}
 
         {canPost && (
           <form className={styles.compose} onSubmit={(e) => e.preventDefault()}>

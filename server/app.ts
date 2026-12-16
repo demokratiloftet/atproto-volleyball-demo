@@ -7,6 +7,8 @@ import { pdsStatus } from "./pds.ts";
 import { listAnnouncements } from "./routes/announcements.ts";
 import { createInfoCards } from "./routes/info.ts";
 import { EVENT_CONTEXT } from "./event.ts";
+import { type GroupConfig, createGroupConnection } from "./lib/groups.ts";
+import type { TeamResponse } from "./api.ts";
 
 export function createApp(
   options: {
@@ -15,12 +17,14 @@ export function createApp(
     revision?: string;
     pdsUrl?: string;
     announcementsRepo?: string;
+    group?: GroupConfig;
     auth?: AuthContext;
   } = {},
 ) {
   const publicDir = resolve(options.publicDir ?? "dist/client");
   const auth = options.auth;
   const getInfoCards = createInfoCards();
+  const team = createGroupConnection(options.group ?? {});
   return createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -87,6 +91,45 @@ export function createApp(
           );
         } catch {
           json(502, { error: "Could not reach the PDS" });
+        }
+        return;
+      }
+
+      if (url.pathname === "/api/team") {
+        try {
+          const group = await team.read();
+          const body: TeamResponse = {
+            name: group?.name ?? null,
+            connected: group?.connected ?? false,
+            canConnect: team.canConnect,
+            members: group?.members ?? [],
+          };
+          json(200, body);
+        } catch {
+          json(502, { error: "Could not reach the group" });
+        }
+        return;
+      }
+
+      // An admin of the team group approves the app at the group's host,
+      // which sends the browser back to the callback.
+      if (url.pathname === "/api/team/connect" && team.canConnect) {
+        try {
+          res.writeHead(302, { Location: String(await team.authorizeUrl()) });
+          res.end();
+        } catch {
+          json(502, { error: "Could not reach the group" });
+        }
+        return;
+      }
+
+      if (url.pathname === "/api/team/callback" && team.canConnect) {
+        try {
+          await team.callback(url.searchParams);
+          res.writeHead(302, { Location: "/#lag" });
+          res.end();
+        } catch {
+          json(403, { error: "Could not connect to the group" });
         }
         return;
       }

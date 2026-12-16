@@ -10,6 +10,14 @@ const server = createApp({
   pdsUrl: process.env.PDS_URL,
   appName: process.env.APP_NAME,
   announcementsRepo: process.env.ANNOUNCEMENTS_REPO,
+  group: {
+    group: process.env.GROUP,
+    plcUrl: process.env.GROUP_PLC_URL,
+    handleResolver: process.env.GROUP_HANDLE_RESOLVER,
+    loopbackHost: process.env.GROUP_LOOPBACK_HOST,
+    // Vite's dev server, which passes /api on to this one.
+    callbackUrl: `http://127.0.0.1:${process.env.DEV_PORT ?? 5173}/api/team/callback`,
+  },
   auth: buildAuth(),
 });
 
