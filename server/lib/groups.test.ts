@@ -50,8 +50,20 @@ test("lists members with their roles and confirmations", async () => {
     record(PLAYER, "org.atgrp.confirmation", "self", {}),
   ]);
   assert.deepEqual(found, [
-    { did: COACH, roles: ["Admin"], admin: true, confirmed: false },
-    { did: PLAYER, roles: ["Member"], admin: false, confirmed: true },
+    {
+      did: COACH,
+      roles: ["Admin"],
+      roleKeys: ["admin"],
+      admin: true,
+      confirmed: false,
+    },
+    {
+      did: PLAYER,
+      roles: ["Member"],
+      roleKeys: ["member"],
+      admin: false,
+      confirmed: true,
+    },
   ]);
 });
 

@@ -7,8 +7,9 @@ import { pdsStatus } from "./pds.ts";
 import { listAnnouncements } from "./routes/announcements.ts";
 import { listKnowledge } from "./routes/knowledge.ts";
 import { createInfoCards } from "./routes/info.ts";
-import { readTeam } from "./routes/team.ts";
+import { type BoardAccess, postMessage, readTeam } from "./routes/team.ts";
 import { EVENT_CONTEXT } from "./event.ts";
+import { postToBoard, readBoard } from "./lib/group-board.ts";
 import { type GroupConfig, createGroupConnection } from "./lib/groups.ts";
 
 export function createApp(
@@ -26,6 +27,12 @@ export function createApp(
   const auth = options.auth;
   const getInfoCards = createInfoCards();
   const team = createGroupConnection(options.group ?? {});
+  const boardAccess: BoardAccess = {
+    viewer: (req) => auth?.service.current(req)?.did,
+    account: (did) => auth!.atproto.client.restore(did),
+    read: readBoard,
+    post: postToBoard,
+  };
   return createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -43,6 +50,12 @@ export function createApp(
     };
 
     if (auth && (await handleAuthRequest(auth, req, res))) return;
+
+    if (req.method === "POST" && req.url === "/api/team/messages") {
+      const { status, body } = await postMessage(team, boardAccess, req);
+      json(status, body);
+      return;
+    }
 
     if (req.method !== "GET" && req.method !== "HEAD") {
       res.setHeader("Allow", "GET, HEAD");
@@ -116,8 +129,7 @@ export function createApp(
 
       if (url.pathname === "/api/team") {
         try {
-          const viewer = auth?.service.current(req)?.did;
-          const body = await readTeam(team, viewer);
+          const body = await readTeam(team, boardAccess, req);
           if (body) json(200, body);
           else json(401, { error: "Authentication required" });
         } catch {

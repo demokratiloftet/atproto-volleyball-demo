@@ -11,6 +11,7 @@ import {
   buildAtprotoLoopbackClientMetadata,
   requestLocalLock,
 } from "@atproto/oauth-client-node";
+import { publicFetch } from "atproto-identity";
 
 type Did = `did:${string}:${string}`;
 
@@ -54,7 +55,20 @@ export type GroupView =
   | { status: "not-connected"; name?: string }
   | { status: "not-member" }
   /** `name` is `undefined` when the group shows its profile only to members. */
-  | { status: "member"; name?: string; members: GroupMember[] };
+  | {
+      status: "member";
+      name?: string;
+      members: GroupMember[];
+      /** The keys of the roles held by the person asking. */
+      viewerRoles: string[];
+    };
+
+/** A group's DID, and how to reach what is named by one. */
+export type GroupLocation = {
+  did: Did;
+  didResolver: ReturnType<typeof createDidResolver>;
+  fetch: typeof globalThis.fetch;
+};
 
 // The records this file reads, from the Atmosphere Groups lexicons. Only these
 // are declared, so anything else in a space comes back as invalid.
@@ -191,6 +205,7 @@ export async function membersOf(
     .map(([did, held]) => ({
       did,
       roles: held.map((key) => roles.get(key)?.name ?? key),
+      roleKeys: held,
       admin: held.some((key) => roles.get(key)?.admin),
       confirmed: confirmed.has(did),
     }));
@@ -201,10 +216,12 @@ export async function membersOf(
  * session in memory, so a restart means an admin approves the app again.
  */
 export function createGroupConnection(config: GroupConfig) {
-  const fetch = loopbackFetch(config.loopbackHost);
   const plcDirectoryUrl = config.plcUrl ?? "https://plc.directory";
   // A PLC directory on http is a test network's, whose hosts are on http too.
   const allowHttp = plcDirectoryUrl.startsWith("http:");
+  // Members' DID documents name the servers to read from, and can name any
+  // server: outside a test network, only public addresses are asked.
+  const fetch = allowHttp ? loopbackFetch(config.loopbackHost) : publicFetch;
   const didResolver = createDidResolver({ plcDirectoryUrl, allowHttp, fetch });
 
   let groupDid: Did | undefined;
@@ -333,12 +350,12 @@ export function createGroupConnection(config: GroupConfig) {
         return { status: "not-connected", name: await readName(did) };
       }
       const found = await readMembers(did, session);
-      if (!found.some((member) => member.did === viewer)) {
-        return { status: "not-member" };
-      }
+      const self = found.find((member) => member.did === viewer);
+      if (!self) return { status: "not-member" };
       return {
         status: "member",
         name: await readName(did),
+        viewerRoles: self.roleKeys,
         members: await Promise.all(
           found.map(async ({ did, roles, confirmed }) => ({
             did,
@@ -348,6 +365,11 @@ export function createGroupConnection(config: GroupConfig) {
           })),
         ),
       };
+    },
+
+    /** For reading the group's other spaces, as someone signed in. */
+    async locate(): Promise<GroupLocation> {
+      return { did: await resolveGroup(), didResolver, fetch };
     },
 
     /** Where to send the browser for an admin of the group to approve the app. */

@@ -11,6 +11,7 @@ import {
   restrictedFetch,
   type AuthContext,
 } from "atproto-identity";
+import { BOARD_SCOPE } from "./lib/group-board.ts";
 
 /** `undefined` unless DEV_LOGIN_PDS_URL and GROUP_PLC_URL are set. */
 export function buildDevAuth(origin: string): AuthContext | undefined {
@@ -32,6 +33,8 @@ export function buildDevAuth(origin: string): AuthContext | undefined {
   const atproto = createAtprotoProvider({
     origin,
     store,
+    // To read and post messages to the team as the test account.
+    scope: `atproto ${BOARD_SCOPE}`,
     plcUrl,
     fetch,
     handleResolver: createPdsHandleResolver(pdsUrl, fetch),

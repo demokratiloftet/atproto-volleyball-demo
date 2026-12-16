@@ -44,7 +44,26 @@ export type TeamResponse =
         roles: string[];
         confirmed: boolean;
       }[];
+      /** `null` when the team has no board, or it couldn't be read. */
+      board: {
+        /** Whether the signed-in user may post. */
+        canPost: boolean;
+        /** Newest first. `author` is a handle, or else a DID. */
+        messages: {
+          uri: string;
+          author: string;
+          text: string;
+          important: boolean;
+          createdAt: string;
+        }[];
+      } | null;
     };
+
+/**
+ * `POST /api/team/messages`: posts to the team as the signed-in user. Answers
+ * 201, or 403 to someone who may not post.
+ */
+export type PostMessageRequest = { text: string; important?: boolean };
 
 /**
  * `GET /api/knowledge-base`: posts newest first, author profiles for
