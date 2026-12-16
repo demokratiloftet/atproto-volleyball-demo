@@ -30,6 +30,7 @@
     "atproto-client": "github:demokratiloftet/atproto-client#efb5a033b529a84c4fd66390eb0597a33064b924",
     "atproto-identity": "github:demokratiloftet/atproto-identity#6f5d2142cf8a9f8bc88f156e3de458fbbf32e858",
     "atproto-info": "github:demokratiloftet/atproto-info#8ecc79b472ff4b711459b1c1bc9b83540622fd1a",
+    "atproto-posts": "github:demokratiloftet/atproto-posts#826bd4b69414aab7102a9d765788efd83dbffd0c",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -37,11 +38,11 @@
     "@types/node": "24.19.1",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.3.0",
+    "@vitejs/plugin-react": "6.3.1",
     "concurrently": "10.0.7",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "typescript": "7.0.2",
-    "vite": "8.3.8"
+    "vite": "8.4.0"
   },
   "packageManager": "pnpm@11.8.0"
 }

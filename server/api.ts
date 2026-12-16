@@ -3,6 +3,7 @@
 // Types only: imports must be `import type`, so this file adds no code.
 
 import type { InfoCard } from "atproto-info";
+import type { Post, Profile } from "atproto-posts";
 
 /** `GET /api/pds` */
 export type PdsStatusResponse = {
@@ -36,4 +37,15 @@ export type TeamResponse = {
     roles: string[];
     confirmed: boolean;
   }[];
+};
+
+/**
+ * `GET /api/knowledge-base`: posts newest first, author profiles for
+ * display-name resolution, and the PDS origin so the browser can build
+ * blob URLs for images.
+ */
+export type KnowledgeResponse = {
+  posts: Post[];
+  profiles: Record<string, Profile>;
+  pdsUrl?: string;
 };

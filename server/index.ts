@@ -8,7 +8,6 @@ const host = process.env.HOST ?? "127.0.0.1";
 
 const server = createApp({
   pdsUrl: process.env.PDS_URL,
-  appName: process.env.APP_NAME,
   revision: process.env.APP_REVISION,
   announcementsRepo: process.env.ANNOUNCEMENTS_REPO,
   group: {
@@ -18,6 +17,7 @@ const server = createApp({
     loopbackHost: process.env.GROUP_LOOPBACK_HOST,
     callbackUrl: process.env.GROUP_CALLBACK_URL,
   },
+  knowledgeRepo: process.env.KNOWLEDGE_REPO,
   auth: buildAuth(),
 });
 
