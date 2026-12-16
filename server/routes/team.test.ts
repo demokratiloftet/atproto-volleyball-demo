@@ -18,10 +18,9 @@ const roleKeys: Record<string, string[]> = {
   [PLAYER]: ["member"],
 };
 
-/** A connected team with a coach and a player. */
+/** A team with a coach and a player. */
 const team = {
   configured: true,
-  canConnect: true,
   locate: async () => ({}) as GroupLocation,
   read: async (viewer: string): Promise<GroupView> =>
     viewer in roleKeys
@@ -80,6 +79,16 @@ test("someone else gets nothing about the team", async () => {
   assert.deepEqual(await readTeam(team, access, request()), {
     status: "not-member",
   });
+});
+
+test("the team is read with the login of whoever asks", async () => {
+  const asked: unknown[] = [];
+  const read = (viewer: string, account: unknown) => {
+    asked.push(account);
+    return team.read(viewer);
+  };
+  await readTeam({ ...team, read }, accessAs(PLAYER).access, request());
+  assert.deepEqual(asked, [{ did: PLAYER }]);
 });
 
 test("the group isn't read when nobody is signed in", async () => {

@@ -4,19 +4,15 @@
 import type { IncomingMessage } from "node:http";
 import type { TeamResponse } from "../api.ts";
 import {
-  type Account,
   type postToBoard,
   type readBoard,
   isMessageText,
 } from "../lib/group-board.ts";
-import type { GroupConnection } from "../lib/groups.ts";
+import type { Account, Group } from "../lib/groups.ts";
 
-type Team = Pick<
-  GroupConnection,
-  "configured" | "canConnect" | "read" | "locate"
->;
+type Team = Pick<Group, "configured" | "read" | "locate">;
 
-/** Who is asking, and how to reach the board as them. */
+/** Who is asking, and how to reach the team as them. */
 export type BoardAccess = {
   /** The DID of whoever is signed in, if anyone. */
   viewer: (req: IncomingMessage) => string | undefined;
@@ -38,20 +34,15 @@ export async function readTeam(
   if (!team.configured) return { status: "none" };
   const viewer = access.viewer(req);
   if (viewer === undefined) return undefined;
-  const group = await team.read(viewer);
+  const account = await access.account(viewer);
+  const group = await team.read(viewer, account);
   switch (group?.status) {
     case undefined:
       return { status: "none" };
-    case "not-connected":
-      return {
-        status: "not-connected",
-        name: group.name ?? null,
-        canConnect: team.canConnect,
-      };
     case "not-member":
       return { status: "not-member" };
     case "member": {
-      const board = await boardFor(team, access, viewer);
+      const board = await boardFor(team, access, account);
       const handles = new Map(group.members.map((m) => [m.did, m.handle]));
       return {
         status: "member",
@@ -75,9 +66,9 @@ const canPost = (held: string[], writers: string[]) =>
   held.some((role) => writers.includes(role));
 
 /** The board, or `undefined` if it can't be read: the team still shows. */
-async function boardFor(team: Team, access: BoardAccess, viewer: string) {
+async function boardFor(team: Team, access: BoardAccess, account: Account) {
   try {
-    return await access.read(await team.locate(), await access.account(viewer));
+    return await access.read(await team.locate(), account);
   } catch (e) {
     console.error("Could not read the team's messages:", e);
     return undefined;
@@ -123,10 +114,10 @@ export async function postMessage(
   if (!isMessageText(text)) return refuse(400, "Invalid message");
 
   try {
-    const group = await team.read(viewer);
+    const account = await access.account(viewer);
+    const group = await team.read(viewer, account);
     if (group?.status !== "member") return refuse(403, "Not a member");
     const where = await team.locate();
-    const account = await access.account(viewer);
     const board = await access.read(where, account);
     if (!board || !canPost(group.viewerRoles, board.writerRoles)) {
       return refuse(403, "Not allowed to post");

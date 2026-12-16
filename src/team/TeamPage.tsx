@@ -156,20 +156,6 @@ function TeamView({ state, post }: { state: TeamState } & Compose) {
           knyttet til et lag.
         </Notice>
       );
-    case "not-connected":
-      return (
-        <Notice>
-          Demoen er ikke koblet til {state.name ?? "laget"} ennå, så lagsiden
-          kan ikke vises.
-          {state.canConnect && (
-            <>
-              {" "}
-              <a href="/api/team/connect">Koble til laget</a> (krever at du er
-              admin i gruppa).
-            </>
-          )}
-        </Notice>
-      );
     case "member":
       return <TeamContent {...state} post={post} />;
   }

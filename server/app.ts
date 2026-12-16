@@ -10,7 +10,7 @@ import { createInfoCards } from "./routes/info.ts";
 import { type BoardAccess, postMessage, readTeam } from "./routes/team.ts";
 import { EVENT_CONTEXT } from "./event.ts";
 import { postToBoard, readBoard } from "./lib/group-board.ts";
-import { type GroupConfig, createGroupConnection } from "./lib/groups.ts";
+import { type GroupConfig, createGroup } from "./lib/groups.ts";
 
 export function createApp(
   options: {
@@ -26,7 +26,7 @@ export function createApp(
   const publicDir = resolve(options.publicDir ?? "dist/client");
   const auth = options.auth;
   const getInfoCards = createInfoCards();
-  const team = createGroupConnection(options.group ?? {});
+  const team = createGroup(options.group ?? {});
   const boardAccess: BoardAccess = {
     viewer: (req) => auth?.service.current(req)?.did,
     account: (did) => auth!.atproto.client.restore(did),
@@ -134,29 +134,6 @@ export function createApp(
           else json(401, { error: "Authentication required" });
         } catch {
           json(502, { error: "Could not reach the group" });
-        }
-        return;
-      }
-
-      // An admin of the team group approves the app at the group's host,
-      // which sends the browser back to the callback.
-      if (url.pathname === "/api/team/connect" && team.canConnect) {
-        try {
-          res.writeHead(302, { Location: String(await team.authorizeUrl()) });
-          res.end();
-        } catch {
-          json(502, { error: "Could not reach the group" });
-        }
-        return;
-      }
-
-      if (url.pathname === "/api/team/callback" && team.canConnect) {
-        try {
-          await team.callback(url.searchParams);
-          res.writeHead(302, { Location: "/#lag" });
-          res.end();
-        } catch {
-          json(403, { error: "Could not connect to the group" });
         }
         return;
       }
