@@ -1,5 +1,6 @@
 // User menu backed by atproto-identity. Idrettens ID (NIF) is the only
-// login method; AT Protocol OAuth is deliberately not exposed here.
+// login method; AT Protocol OAuth is deliberately not exposed here, except
+// under `pnpm dev`, to sign in as a test account (server/dev-auth.ts).
 // Falls back to a demo placeholder when auth is not configured
 // (SHOW_PLACEHOLDERS) — useful for screenshots and offline demos.
 
@@ -73,6 +74,22 @@ export function UserMenu() {
     try {
       const r = await fetch("/auth/oidc/idrettens-id/start", {
         method: "POST",
+      });
+      const body = await r.json();
+      if (!r.ok) throw new Error(body.error ?? "Login failed");
+      window.location.assign(body.url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Login failed");
+    }
+  };
+
+  const loginTestAccount = async (identifier: string) => {
+    setError(null);
+    try {
+      const r = await fetch("/auth/atproto/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier }),
       });
       const body = await r.json();
       if (!r.ok) throw new Error(body.error ?? "Login failed");
@@ -172,6 +189,33 @@ export function UserMenu() {
           Logg ut
         </button>
       </div>
+    );
+  }
+
+  // Under pnpm dev without Idrettens ID: sign in as a test account. Vite
+  // leaves this out of the production build.
+  if (import.meta.env.DEV && !idrettensIdAvailable) {
+    return (
+      <form
+        className={styles.user}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const data = new FormData(e.currentTarget);
+          void loginTestAccount(String(data.get("identifier")));
+        }}
+      >
+        <input
+          name="identifier"
+          className={styles.identifier}
+          aria-label="Testbruker"
+          defaultValue="alice.test"
+          required
+        />
+        <button type="submit" className={styles.login}>
+          Logg inn (test)
+        </button>
+        {error && <span role="alert">{error}</span>}
+      </form>
     );
   }
 
