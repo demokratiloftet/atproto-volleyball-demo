@@ -33,6 +33,11 @@ export function buildAuth(): AuthContext | undefined {
     origin,
     storePath: process.env.AUTH_STORE_PATH ?? "./private-auth-data",
     encryptionKey,
+    // AT Protocol OAuth scope: identity + broad repo write access. Matches
+    // the community norm (Bluesky, statusphere, smoke-signal) while
+    // fine-grained `repo:<nsid>?action=*` scopes mature. Authorization for
+    // who gets to write what happens server-side via role checks.
+    scope: "atproto transition:generic",
     pdsUrl,
     plcUrl: process.env.PLC_URL,
     providers:

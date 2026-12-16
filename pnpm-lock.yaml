@@ -26,8 +26,8 @@ importers:
         specifier: github:demokratiloftet/atproto-client#efb5a033b529a84c4fd66390eb0597a33064b924
         version: https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/efb5a033b529a84c4fd66390eb0597a33064b924
       atproto-identity:
-        specifier: github:demokratiloftet/atproto-identity#6f5d2142cf8a9f8bc88f156e3de458fbbf32e858
-        version: https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/6f5d2142cf8a9f8bc88f156e3de458fbbf32e858
+        specifier: github:demokratiloftet/atproto-identity#8b1faf6739af7d927973a00632e59d73fd95579d
+        version: https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/8b1faf6739af7d927973a00632e59d73fd95579d
       atproto-info:
         specifier: github:demokratiloftet/atproto-info#8ecc79b472ff4b711459b1c1bc9b83540622fd1a
         version: https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/8ecc79b472ff4b711459b1c1bc9b83540622fd1a(react@19.3.1)
@@ -68,32 +68,32 @@ importers:
 
 packages:
 
-  '@atproto-labs/did-resolver@0.4.0':
-    resolution: {integrity: sha512-/fOkgshumV95mb41qGpNTnWXJZop9hvSnXIA3PNThYYB2zryvMGgA09ZYVrh2Jl/pTQtZShnwjo02g3EdPOXdA==}
+  '@atproto-labs/did-resolver@0.4.1':
+    resolution: {integrity: sha512-LTcYyFyUTEkXCGEmNnRVXxJhTT2h/wmkTCWUustPYc7wM/qauRCjlJpVP3TGSkBIJW4BxXhhY5Mn0xOiR7R4AA==}
     engines: {node: '>=22'}
 
   '@atproto-labs/fetch-node@0.5.0':
     resolution: {integrity: sha512-ONcfpatw21g36tE9xjh7tPlF8sTu7nsevojEPSXGzDlFzM5oRRV12O7pdJDtnLvPaXiO1xxYt8A7h7oWvmtuLQ==}
     engines: {node: '>=22'}
 
-  '@atproto-labs/fetch-node@0.6.0':
-    resolution: {integrity: sha512-oG1616t3sidZliEuwkvhQ21GYzYuo6jy+7Ts8WdLcQCbwMk2IG7khrAp0bO5N29IP3mSW7YYAr1T6N5QzgbSSw==}
+  '@atproto-labs/fetch-node@0.6.1':
+    resolution: {integrity: sha512-FRifRqCeVFEaHJ0ecp7IP3RYozdY9wYuxsF/KWOrmkOqk3IKg6XZnwpgaCZM3ojsKOX/4px/kU2mOZobJmzNdQ==}
     engines: {node: '>=22'}
 
-  '@atproto-labs/fetch@0.5.0':
-    resolution: {integrity: sha512-/Fn+UdZlepm4fFzE0IYznkydxTuOMEJBQZtcHQBRwA3eB6u93RdShIvjC1CpK2UMt1R/H4W2aI9jOlRYmyuSyg==}
+  '@atproto-labs/fetch@0.5.1':
+    resolution: {integrity: sha512-dmd+KCiF+oKYPgZRLfCYbQlNOMWMZv3t2ShDGKe0k+LJlxHb8yqgdOvE6mANRJ4YjXMMFybsXWwLUrA/7szeNg==}
     engines: {node: '>=22'}
 
-  '@atproto-labs/handle-resolver-node@0.2.21':
-    resolution: {integrity: sha512-9RI5ByETTggNKz8M/SPEwtscpKlgqbxHctOTv7l3HiLdyFJpzSyVH420hREkhFVfZjqcGGVFT/wyo5rJOLXOuA==}
+  '@atproto-labs/handle-resolver-node@0.2.22':
+    resolution: {integrity: sha512-auHP5QQtrqc5orgb93VHqolrQgzPLrrbZuwbZJ19xTM2YW1b30s4MjaZXy4vfalJpboW7fs3IKGZREo9iKzwhA==}
     engines: {node: '>=22'}
 
   '@atproto-labs/handle-resolver@0.4.12':
     resolution: {integrity: sha512-T0GRnq5CGPuE1XtFFWbZfdP/sfB8hgcKlBVI/9K9z5pFm/9M6S/EhmGwZqI9wwSAOqXIQBBuHN+XQY+iCplJHQ==}
     engines: {node: '>=22'}
 
-  '@atproto-labs/identity-resolver@0.5.0':
-    resolution: {integrity: sha512-dJDiCf/bmm53Yw9CxcF74VFeD4E4Ok4npC4MzeVlIj7npjOvyX+0+HgOhY4Jfjj1+ooBZz54tPDJpcyr25ffGw==}
+  '@atproto-labs/identity-resolver@0.5.1':
+    resolution: {integrity: sha512-WnRxUzR5y9VdYfpgV1oZ2N64lKsYUeXm1TNX+7zrWpONO2IbxraZ34KaAJls2P8ZRAWLS9GDkmStOPrhdx9Wfg==}
     engines: {node: '>=22'}
 
   '@atproto-labs/pipe@0.2.5':
@@ -132,6 +132,10 @@ packages:
     resolution: {integrity: sha512-3K7Aq1V3asM7cWwmAzsP4PjoD+EGkCQcf8bBJnwlYtqDpdisn4GNQc7fHUbnT8zczvGbxCCjcndWRlS4iBdH+A==}
     engines: {node: '>=22'}
 
+  '@atproto/jwk@0.9.0':
+    resolution: {integrity: sha512-+7FMTBB2FcHgMKPKEDsAbvxZxQdDzWdcjzM8MxiI+5lX16J3vdtIek3yklQLERA7/k1kkHdjTg5NgGrXpb3NKw==}
+    engines: {node: '>=22'}
+
   '@atproto/lex-cbor@0.1.11':
     resolution: {integrity: sha512-gcsGIMLJNh9Wxc3h8NxeBvVsFUWpXiGAmwZ6otOqgakdmH8XyUkpVhvdaFRFFIktOeHn95RTYvK29B4FuFg62g==}
     engines: {node: '>=22'}
@@ -168,8 +172,8 @@ packages:
     resolution: {integrity: sha512-Ohj2CA0LI6vhPyeYtL5pelcerQ7+jxL50iHcNYU/Vj3OHrpXSV3N8p4ZBsTH9MQFSpZ2HcCcUW0tERd7sflBHg==}
     engines: {node: '>=22'}
 
-  '@atproto/oauth-types@0.9.0':
-    resolution: {integrity: sha512-dkXZQHNlHhgcGF/Nc6nFGlpQo2JqXqk4gLVWkySeZczj+FM5cuhzTd3Wt2ys8sTOQX2pM0lsHnvaLhkdMjz1Tg==}
+  '@atproto/oauth-types@0.9.1':
+    resolution: {integrity: sha512-FGwxg6l4GAm4UB1MCZ4/2K2+khTbcm05noOAE7fHL6S9+0Uis7HMiP9G3wCExMiI/sGfnuqFQj5PCqbxAR+l7Q==}
     engines: {node: '>=22'}
 
   '@atproto/space@0.1.0':
@@ -562,8 +566,8 @@ packages:
     version: 0.1.0
     engines: {node: '>=24.16 <25', pnpm: '>=11 <12'}
 
-  atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/6f5d2142cf8a9f8bc88f156e3de458fbbf32e858:
-    resolution: {gitHosted: true, integrity: sha512-q8gQF4MOeZBX8PbJAcBaXe/id2Uas/TRB2pyvxQ+RV7Kn/qVk3+lFS4RvAgtX4GbjbaohkShmQykQxMJdjYWEw==, tarball: https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/6f5d2142cf8a9f8bc88f156e3de458fbbf32e858}
+  atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/8b1faf6739af7d927973a00632e59d73fd95579d:
+    resolution: {gitHosted: true, integrity: sha512-nmQBGTDsM1TwiSBKZcgYJbDxxRAcmxEDbizd0WlpJbZyMlvALnkZd78WShf6gbdkj9DJb1exqV51uj6y4TQcog==, tarball: https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/8b1faf6739af7d927973a00632e59d73fd95579d}
     version: 0.3.0
     engines: {node: '>=24.16 <25', pnpm: '>=11 <12'}
 
@@ -918,9 +922,9 @@ packages:
 
 snapshots:
 
-  '@atproto-labs/did-resolver@0.4.0':
+  '@atproto-labs/did-resolver@0.4.1':
     dependencies:
-      '@atproto-labs/fetch': 0.5.0
+      '@atproto-labs/fetch': 0.5.1
       '@atproto-labs/pipe': 0.2.5
       '@atproto-labs/simple-store': 0.5.2
       '@atproto-labs/simple-store-memory': 0.2.7
@@ -929,29 +933,29 @@ snapshots:
 
   '@atproto-labs/fetch-node@0.5.0':
     dependencies:
-      '@atproto-labs/fetch': 0.5.0
+      '@atproto-labs/fetch': 0.5.1
       '@atproto-labs/pipe': 0.2.5
       ipaddr.js: 2.5.0
       undici_v6: undici@6.29.2
       undici_v7: undici@7.30.5
       undici_v8: undici@8.14.1
 
-  '@atproto-labs/fetch-node@0.6.0':
+  '@atproto-labs/fetch-node@0.6.1':
     dependencies:
-      '@atproto-labs/fetch': 0.5.0
+      '@atproto-labs/fetch': 0.5.1
       '@atproto-labs/pipe': 0.2.5
       ipaddr.js: 2.5.0
       undici_v6: undici@6.29.2
       undici_v7: undici@7.30.5
       undici_v8: undici@8.14.1
 
-  '@atproto-labs/fetch@0.5.0':
+  '@atproto-labs/fetch@0.5.1':
     dependencies:
       '@atproto-labs/pipe': 0.2.5
 
-  '@atproto-labs/handle-resolver-node@0.2.21':
+  '@atproto-labs/handle-resolver-node@0.2.22':
     dependencies:
-      '@atproto-labs/fetch-node': 0.6.0
+      '@atproto-labs/fetch-node': 0.6.1
       '@atproto-labs/handle-resolver': 0.4.12
       '@atproto/did': 0.5.7
 
@@ -962,9 +966,9 @@ snapshots:
       '@atproto/did': 0.5.7
       zod: 4.6.7
 
-  '@atproto-labs/identity-resolver@0.5.0':
+  '@atproto-labs/identity-resolver@0.5.1':
     dependencies:
-      '@atproto-labs/did-resolver': 0.4.0
+      '@atproto-labs/did-resolver': 0.4.1
       '@atproto-labs/handle-resolver': 0.4.12
 
   '@atproto-labs/pipe@0.2.5': {}
@@ -1009,6 +1013,10 @@ snapshots:
       multiformats: 13.4.2
       zod: 4.6.7
 
+  '@atproto/jwk@0.9.0':
+    dependencies:
+      zod: 4.6.7
+
   '@atproto/lex-cbor@0.1.11':
     dependencies:
       '@atproto/lex-data': 0.1.11
@@ -1044,8 +1052,8 @@ snapshots:
 
   '@atproto/oauth-client-node@0.5.22':
     dependencies:
-      '@atproto-labs/did-resolver': 0.4.0
-      '@atproto-labs/handle-resolver-node': 0.2.21
+      '@atproto-labs/did-resolver': 0.4.1
+      '@atproto-labs/handle-resolver-node': 0.2.22
       '@atproto-labs/simple-store': 0.5.2
       '@atproto/did': 0.5.7
       '@atproto/jwk': 0.8.0
@@ -1056,28 +1064,28 @@ snapshots:
 
   '@atproto/oauth-client@0.10.2':
     dependencies:
-      '@atproto-labs/did-resolver': 0.4.0
-      '@atproto-labs/fetch': 0.5.0
+      '@atproto-labs/did-resolver': 0.4.1
+      '@atproto-labs/fetch': 0.5.1
       '@atproto-labs/handle-resolver': 0.4.12
-      '@atproto-labs/identity-resolver': 0.5.0
+      '@atproto-labs/identity-resolver': 0.5.1
       '@atproto-labs/simple-store': 0.5.2
       '@atproto-labs/simple-store-memory': 0.2.7
       '@atproto/did': 0.5.7
       '@atproto/jwk': 0.8.0
       '@atproto/oauth-resolver': 0.0.7
-      '@atproto/oauth-types': 0.9.0
+      '@atproto/oauth-types': 0.9.1
       '@atproto/xrpc': 0.8.23
       multiformats: 13.4.2
       zod: 4.6.7
 
   '@atproto/oauth-resolver@0.0.7':
     dependencies:
-      '@atproto-labs/fetch': 0.5.0
-      '@atproto-labs/identity-resolver': 0.5.0
+      '@atproto-labs/fetch': 0.5.1
+      '@atproto-labs/identity-resolver': 0.5.1
       '@atproto-labs/simple-store': 0.5.2
       '@atproto-labs/simple-store-memory': 0.2.7
       '@atproto/did': 0.5.7
-      '@atproto/oauth-types': 0.9.0
+      '@atproto/oauth-types': 0.9.1
       zod: 4.6.7
 
   '@atproto/oauth-types@0.8.1':
@@ -1086,10 +1094,10 @@ snapshots:
       '@atproto/jwk': 0.8.0
       zod: 4.6.7
 
-  '@atproto/oauth-types@0.9.0':
+  '@atproto/oauth-types@0.9.1':
     dependencies:
       '@atproto/did': 0.5.7
-      '@atproto/jwk': 0.8.0
+      '@atproto/jwk': 0.9.0
       zod: 4.6.7
 
   '@atproto/space@0.1.0':
@@ -1366,7 +1374,7 @@ snapshots:
       '@atproto/space': 0.1.0
       zod: 4.6.7
 
-  atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/6f5d2142cf8a9f8bc88f156e3de458fbbf32e858:
+  atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/8b1faf6739af7d927973a00632e59d73fd95579d:
     dependencies:
       '@atproto-labs/fetch-node': 0.5.0
       '@atproto/did': 0.5.7

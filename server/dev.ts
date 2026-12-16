@@ -6,9 +6,19 @@ import { buildAuth } from "./auth-config.ts";
 const port = Number(process.env.API_PORT ?? 3000);
 const host = process.env.HOST ?? "127.0.0.1";
 
+function parseRepos(value: string | undefined): string[] | undefined {
+  if (!value) return undefined;
+  const list = value
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return list.length > 0 ? list : undefined;
+}
+
 const server = createApp({
   pdsUrl: process.env.PDS_URL,
   announcementsRepo: process.env.ANNOUNCEMENTS_REPO,
+  knowledgeRepos: parseRepos(process.env.KNOWLEDGE_REPOS),
   auth: buildAuth(),
 });
 

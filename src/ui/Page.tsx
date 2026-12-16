@@ -1,6 +1,6 @@
 // Small building blocks shared by the tab pages.
 import type { ReactNode } from "react";
-import { roleLabel } from "../demo/roles.ts";
+import { roleLabel } from "../roles.ts";
 import styles from "./Page.module.css";
 
 /** The heading and short introduction at the top of a tab. */

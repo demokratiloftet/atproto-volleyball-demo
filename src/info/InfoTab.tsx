@@ -2,11 +2,8 @@
 // the PDS, through the server's /api/info and atproto-info's useInfoForContext,
 // which filters them by role and groups them into sections.
 
-import type { InfoSection } from "atproto-info";
 import { type LoadInfoCards, useInfoForContext } from "atproto-info/client";
-import { useDemo } from "../demo/DemoContext.tsx";
-import { roleLabel } from "../demo/roles.ts";
-import type { Loadable } from "../ui/loadable.ts";
+import { roleLabel } from "../roles.ts";
 import { InfoPage } from "./InfoPage.tsx";
 import type { InfoResponse } from "../../server/api.ts";
 import { EVENT_CONTEXT } from "../../server/event.ts";
@@ -30,29 +27,22 @@ const loadInfoCards: LoadInfoCards = async (context, signal) => {
   return data;
 };
 
+// Role filtering is disabled until NIF roles land (LOFT-247). Audience-
+// restricted cards are hidden; everyone sees what is for everyone.
+const hasNoRole = () => false;
+
 export function InfoTab() {
-  const demo = useDemo();
   const { sections, loading, error } = useInfoForContext(EVENT_CONTEXT, {
     load: loadInfoCards,
-    hasRole: demo.hasRole,
+    hasRole: hasNoRole,
     sectionOrder: SECTION_ORDER,
   });
 
-  const real: Loadable<InfoSection[]> = loading
-    ? { status: "loading" }
-    : error !== undefined
-      ? { status: "error" }
-      : { status: "ready", data: sections };
-
-  // The demo bar's "Tilstand" can still force a state. Example data does not
-  // apply: these cards always come from the PDS.
-  const state = demo.override(real, []);
-
   return (
     <InfoPage
-      sections={state.status === "ready" ? state.data : []}
-      loading={state.status === "loading"}
-      error={state.status === "error"}
+      sections={sections}
+      loading={loading}
+      error={error !== undefined}
       roleLabel={roleLabel}
     />
   );
