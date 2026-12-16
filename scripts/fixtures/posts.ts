@@ -41,9 +41,9 @@ export const examplePosts: SeedPost[] = [
     ageMinutes: 45,
     text: "Restitusjon starter før du dusjer. 30 minutter etter kampen bør du ha fått i deg væske og karbohydrater — glykogenlagrene fylles raskere i dette vinduet.",
     image: {
-      file: "scripts/fixtures/images/nutrition.svg",
+      file: "scripts/fixtures/images/devotta.png",
       alt: "Varmt gult lys over frukt på et bord.",
-      mimeType: "image/svg+xml",
+      mimeType: "image/png",
     },
   },
   {
