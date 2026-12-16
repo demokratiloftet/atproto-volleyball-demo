@@ -17,7 +17,6 @@ const server = createApp({
     plcUrl: process.env.GROUP_PLC_URL,
     handleResolver: process.env.GROUP_HANDLE_RESOLVER,
     loopbackHost: process.env.GROUP_LOOPBACK_HOST,
-    callbackUrl: `${origin}/api/team/callback`,
   },
   auth: buildDevAuth(origin) ?? buildAuth(),
 });

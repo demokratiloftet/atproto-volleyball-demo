@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { membersOf } from "./groups.ts";
+import { GROUP_SCOPE, membersOf } from "./groups.ts";
 
 const GROUP = "did:plc:group";
 const COACH = "did:plc:coach";
@@ -18,7 +18,6 @@ const record = (
 const adminRole = (repo: string, rkey = "admin") =>
   record(repo, "org.atgrp.role", rkey, {
     displayName: "Admin",
-    permissions: ["include:org.atgrp.authManageAdmin"],
   });
 const playerRole = record(GROUP, "org.atgrp.role", "member", {
   displayName: "Member",
@@ -54,14 +53,12 @@ test("lists members with their roles and confirmations", async () => {
       did: COACH,
       roles: ["Admin"],
       roleKeys: ["admin"],
-      admin: true,
       confirmed: false,
     },
     {
       did: PLAYER,
       roles: ["Member"],
       roleKeys: ["member"],
-      admin: false,
       confirmed: true,
     },
   ]);
@@ -73,7 +70,9 @@ test("a member can't make themselves an admin", async () => {
     membership(PLAYER, PLAYER, ["admin"]),
     adminRole(PLAYER, "member"),
   ]);
-  assert.equal(found.find((m) => m.did === PLAYER)?.admin, false);
+  const player = found.find((m) => m.did === PLAYER);
+  assert.deepEqual(player?.roleKeys, ["member"]);
+  assert.deepEqual(player?.roles, ["Member"]);
 });
 
 test("a member can't add anyone, or take anyone down", async () => {
@@ -107,4 +106,12 @@ test("records that don't match their lexicon are ignored", async () => {
     { ...membership(GROUP, "did:plc:stranger", []), valid: false },
   ]);
   assert.equal(found.length, 2);
+});
+
+test("asks only to read groups' own two spaces", () => {
+  assert.equal(
+    GROUP_SCOPE,
+    "space:org.atgrp.meta?authority=*&skey=self&action=read " +
+      "space:org.atgrp.members?authority=*&skey=self&action=read",
+  );
 });

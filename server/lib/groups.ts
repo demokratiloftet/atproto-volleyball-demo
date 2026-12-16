@@ -1,19 +1,17 @@
-// Reads an Atmosphere Groups group (org.atgrp) on its group host: its public
-// profile, and, once one of its admins has approved this app, its members.
+// Reads an Atmosphere Groups group (org.atgrp) on its group host: its profile
+// and its members. Read as the person signed in, so it is the group host that
+// decides who sees the group, not just this app.
 // Generic on purpose: no volleyball terms, so it can move into atproto-groups.
 
 import { createDidResolver } from "@atproto-labs/did-resolver";
 import { Client, XrpcResponseError, l } from "@atproto/lex";
 import { SpaceReader, delegationTokenProviderFor } from "@atproto/lex-space";
-import {
-  NodeOAuthClient,
-  type OAuthSession,
-  buildAtprotoLoopbackClientMetadata,
-  requestLocalLock,
-} from "@atproto/oauth-client-node";
 import { publicFetch } from "atproto-identity";
 
 type Did = `did:${string}:${string}`;
+
+/** Someone signed in: an OAuth session, from whichever client made it. */
+export type Account = ConstructorParameters<typeof Client>[0];
 
 /** Where the group lives, and how to reach it. From the operator's config. */
 export type GroupConfig = {
@@ -30,13 +28,6 @@ export type GroupConfig = {
    * `host.docker.internal` there.
    */
   loopbackHost?: string;
-  /**
-   * Where the group host sends the browser back to after an admin approves
-   * the app. Without it, the app can't sign in as the group. A loopback
-   * address (`http://127.0.0.1:…`), since the app is a loopback OAuth client:
-   * for development only.
-   */
-  callbackUrl?: string;
 };
 
 export type GroupMember = {
@@ -51,10 +42,8 @@ export type GroupMember = {
 
 /** The group, as much of it as the person asking may see. */
 export type GroupView =
-  /** No admin has approved the app, so it can't tell who is a member. */
-  | { status: "not-connected"; name?: string }
   | { status: "not-member" }
-  /** `name` is `undefined` when the group shows its profile only to members. */
+  /** `name` is `undefined` when the group has no profile. */
   | {
       status: "member";
       name?: string;
@@ -85,9 +74,6 @@ const role = l.record(
   "org.atgrp.role",
   l.object({
     displayName: l.optional(l.string({ maxGraphemes: 64, maxLength: 640 })),
-    permissions: l.optional(
-      l.array(l.string({ minLength: 1, maxLength: 2000 }), { maxLength: 100 }),
-    ),
   }),
 );
 const membership = l.record(
@@ -121,16 +107,10 @@ const members = l.space("literal:self", "org.atgrp.members", [
   label,
 ]);
 
-// What the app asks of the group: to read its two spaces. The host keeps of it
-// what the approving member's roles hold.
-const SCOPE = [
-  "atproto",
-  "space:org.atgrp.meta?action=read",
-  "space:org.atgrp.members?action=read",
-].join(" ");
-
-// The permission set only a group's admins hold.
-const ADMIN_SET = "include:org.atgrp.authManageAdmin";
+/** What an app asks of a member's account to read their groups. */
+export const GROUP_SCOPE = ["org.atgrp.meta", "org.atgrp.members"]
+  .map((type) => `space:${type}?authority=*&skey=self&action=read`)
+  .join(" ");
 
 /**
  * A `fetch` that sends requests for `localhost` to `loopbackHost` instead.
@@ -149,27 +129,18 @@ function loopbackFetch(loopbackHost?: string): typeof globalThis.fetch {
   };
 }
 
-const memory = <T>() => {
-  const kept = new Map<string, T>();
-  return {
-    get: async (key: string) => kept.get(key),
-    set: async (key: string, value: T) => void kept.set(key, value),
-    del: async (key: string) => void kept.delete(key),
-  };
-};
-
 /** A record in a members space, as a `SpaceReader` gives it. */
 type MembersRecord = SpaceReader.AllRecordsItem<typeof members>;
 
 /**
  * Who is in `group`, from the records in its members space, with the names of
- * their roles and whether they are an admin.
+ * their roles.
  */
 export async function membersOf(
   group: string,
   records: AsyncIterable<MembersRecord> | Iterable<MembersRecord>,
 ) {
-  const roles = new Map<string, { name: string; admin: boolean }>();
+  const roles = new Map<string, string>();
   const memberships = new Map<string, string[]>();
   const confirmed = new Set<string>();
   const takenDown = new Set<string>();
@@ -182,12 +153,7 @@ export async function membersOf(
     // own count, or a member could make themselves an admin.
     if (r.repo !== group) continue;
     if (r.collection === role.$type) {
-      roles.set(r.rkey, {
-        name: r.record.displayName ?? r.rkey,
-        admin: (r.record.permissions ?? []).some(
-          (p) => p === ADMIN_SET || p.startsWith(`${ADMIN_SET}?`),
-        ),
-      });
+      roles.set(r.rkey, r.record.displayName ?? r.rkey);
     }
     // Keyed by the member's DID.
     if (r.collection === membership.$type) {
@@ -204,18 +170,14 @@ export async function membersOf(
     .filter(([did]) => !takenDown.has(did))
     .map(([did, held]) => ({
       did,
-      roles: held.map((key) => roles.get(key)?.name ?? key),
+      roles: held.map((key) => roles.get(key) ?? key),
       roleKeys: held,
-      admin: held.some((key) => roles.get(key)?.admin),
       confirmed: confirmed.has(did),
     }));
 }
 
-/**
- * Connects to one group. Create it once per server: it keeps the group's
- * session in memory, so a restart means an admin approves the app again.
- */
-export function createGroupConnection(config: GroupConfig) {
+/** One group, for reading as its members. */
+export function createGroup(config: GroupConfig) {
   const plcDirectoryUrl = config.plcUrl ?? "https://plc.directory";
   // A PLC directory on http is a test network's, whose hosts are on http too.
   const allowHttp = plcDirectoryUrl.startsWith("http:");
@@ -225,39 +187,6 @@ export function createGroupConnection(config: GroupConfig) {
   const didResolver = createDidResolver({ plcDirectoryUrl, allowHttp, fetch });
 
   let groupDid: Did | undefined;
-  let session: OAuthSession | undefined;
-
-  // The member who approved the app: the host names them beside the tokens it
-  // answers with, in a field the OAuth client doesn't keep. So the client's
-  // requests go through this, which reads it.
-  let approver: string | undefined;
-  const oauthFetch: typeof globalThis.fetch = async (input, init) => {
-    const res = await fetch(input, init);
-    const url = new URL(input instanceof Request ? input.url : input);
-    if (url.pathname === "/oauth/token" && res.ok) {
-      const { member } = (await res.clone().json()) as { member?: unknown };
-      approver = typeof member === "string" ? member : undefined;
-    }
-    return res;
-  };
-
-  let oauth: NodeOAuthClient | undefined;
-  function oauthClient(): NodeOAuthClient {
-    if (!config.callbackUrl) throw new Error("No callbackUrl configured");
-    oauth ??= new NodeOAuthClient({
-      clientMetadata: buildAtprotoLoopbackClientMetadata({
-        scope: SCOPE,
-        redirect_uris: [config.callbackUrl as `http://127.0.0.1:${string}`],
-      }),
-      stateStore: memory(),
-      sessionStore: memory(),
-      requestLock: requestLocalLock,
-      plcDirectoryUrl,
-      allowHttp,
-      fetch: oauthFetch,
-    });
-    return oauth;
-  }
 
   async function resolveGroup(): Promise<Did> {
     if (groupDid) return groupDid;
@@ -280,43 +209,42 @@ export function createGroupConnection(config: GroupConfig) {
     return (groupDid = did as Did);
   }
 
-  /** The group's name, from its meta space, as anyone may read it. */
-  async function readName(did: Did): Promise<string | undefined> {
-    const reader = SpaceReader.openSpace(
-      meta,
+  /** What `account` may read in the spaces of a group with this DID. */
+  const readingAs = (did: Did, account: Account) =>
+    [
       { authority: did },
-      { didResolver, fetch },
-    );
-    try {
-      for await (const r of reader.allRecords()) {
-        if (r.valid && r.collection === about.$type) {
-          return r.record.displayName;
-        }
+      {
+        delegationTokenProvider: delegationTokenProviderFor(
+          new Client(account).agent,
+        ),
+        didResolver,
+        fetch,
+      },
+    ] as const;
+
+  async function readName(did: Did, account: Account) {
+    const reader = SpaceReader.openSpace(meta, ...readingAs(did, account));
+    for await (const r of reader.allRecords()) {
+      if (r.valid && r.repo === did && r.collection === about.$type) {
+        return r.record.displayName;
       }
+    }
+    return undefined;
+  }
+
+  /** The group's members, or `undefined` if `account` isn't one of them. */
+  async function readMembers(did: Did, account: Account) {
+    const reader = SpaceReader.openSpace(members, ...readingAs(did, account));
+    try {
+      return await membersOf(did, reader.allRecords());
     } catch (e) {
-      // The host answers SpaceNotFound to anyone but members of a group that
-      // keeps its profile to them, the same as for a space that isn't there.
+      // The host answers the same to anyone but members as for a space that
+      // isn't there.
       if (e instanceof XrpcResponseError && e.error === "SpaceNotFound") {
         return undefined;
       }
       throw e;
     }
-    return undefined;
-  }
-
-  /** The group's members, read as the group. */
-  function readMembers(did: Did, signedIn: OAuthSession) {
-    const client = new Client(signedIn);
-    const reader = SpaceReader.openSpace(
-      members,
-      { authority: did },
-      {
-        delegationTokenProvider: delegationTokenProviderFor(client.agent),
-        didResolver,
-        fetch,
-      },
-    );
-    return membersOf(did, reader.allRecords());
   }
 
   /** The handle a DID document names, if any. */
@@ -335,26 +263,23 @@ export function createGroupConnection(config: GroupConfig) {
     /** Whether the app has a group to read. */
     configured: Boolean(config.group),
 
-    /** Whether the app can ask an admin to approve it. */
-    canConnect: Boolean(config.group && config.callbackUrl),
-
     /**
-     * The group, as `viewer` may see it: only members get its members.
-     * `viewer` is the DID of whoever is signed in, which the caller has
-     * checked. `undefined` when no group is configured.
+     * The group, as `account` may see it: only members get its members.
+     * `viewer` is the DID the account is signed in as. `undefined` when no
+     * group is configured.
      */
-    async read(viewer: string): Promise<GroupView | undefined> {
+    async read(
+      viewer: string,
+      account: Account,
+    ): Promise<GroupView | undefined> {
       if (!config.group) return undefined;
       const did = await resolveGroup();
-      if (!session) {
-        return { status: "not-connected", name: await readName(did) };
-      }
-      const found = await readMembers(did, session);
-      const self = found.find((member) => member.did === viewer);
-      if (!self) return { status: "not-member" };
+      const found = await readMembers(did, account);
+      const self = found?.find((member) => member.did === viewer);
+      if (!found || !self) return { status: "not-member" };
       return {
         status: "member",
-        name: await readName(did),
+        name: await readName(did, account),
         viewerRoles: self.roleKeys,
         members: await Promise.all(
           found.map(async ({ did, roles, confirmed }) => ({
@@ -371,30 +296,7 @@ export function createGroupConnection(config: GroupConfig) {
     async locate(): Promise<GroupLocation> {
       return { did: await resolveGroup(), didResolver, fetch };
     },
-
-    /** Where to send the browser for an admin of the group to approve the app. */
-    async authorizeUrl(): Promise<URL> {
-      return oauthClient().authorize(await resolveGroup(), { scope: SCOPE });
-    },
-
-    /**
-     * Finishes the approval, with the query the group host sent the browser
-     * back with. Only an admin may give the app the group: someone holding
-     * less may read more of it than the app should let them. A session
-     * anyone else approved is given back, and this throws.
-     */
-    async callback(params: URLSearchParams): Promise<void> {
-      approver = undefined;
-      const { session: signedIn } = await oauthClient().callback(params);
-      const found = await readMembers(await resolveGroup(), signedIn);
-      const isAdmin = found.some((m) => m.did === approver && m.admin);
-      if (!isAdmin) {
-        await signedIn.signOut();
-        throw new Error("The app was approved by someone who isn't an admin");
-      }
-      session = signedIn;
-    },
   };
 }
 
-export type GroupConnection = ReturnType<typeof createGroupConnection>;
+export type Group = ReturnType<typeof createGroup>;

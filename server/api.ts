@@ -28,13 +28,8 @@ export type InfoResponse = InfoCard[];
 export type TeamResponse =
   /** No group is configured. */
   | { status: "none" }
-  /**
-   * No admin of the group has approved the app yet, so it can't tell who is a
-   * member. They do that at `/api/team/connect`, when `canConnect`.
-   */
-  | { status: "not-connected"; name: string | null; canConnect: boolean }
   | { status: "not-member" }
-  /** `name` is `null` when the group shows its profile only to members. */
+  /** `name` is `null` when the group has no profile. */
   | {
       status: "member";
       name: string | null;

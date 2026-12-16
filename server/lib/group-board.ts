@@ -10,10 +10,7 @@ import {
   SpaceReader,
   delegationTokenProviderFor,
 } from "@atproto/lex-space";
-import type { GroupLocation } from "./groups.ts";
-
-/** Someone signed in: an OAuth session, from whichever client made it. */
-export type Account = ConstructorParameters<typeof Client>[0];
+import type { Account, GroupLocation } from "./groups.ts";
 
 export type BoardMessage = {
   uri: string;
