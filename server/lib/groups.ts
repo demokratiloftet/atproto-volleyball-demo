@@ -255,7 +255,10 @@ export function createGroupConnection(config: GroupConfig) {
     const now = new Date().toISOString();
     for await (const r of reader.allRecords()) {
       if (!r.valid) continue;
-      if (r.collection === role.$type) {
+      // Members write to this space too, in their own repos. Only the group's
+      // own records say what roles there are and who holds them, or a member
+      // could make themselves an admin.
+      if (r.collection === role.$type && r.repo === did) {
         roles.set(r.rkey, {
           name: r.record.displayName ?? r.rkey,
           admin: (r.record.permissions ?? []).some(
@@ -265,7 +268,7 @@ export function createGroupConnection(config: GroupConfig) {
       }
       // A membership is keyed by its member's DID, and they confirm it with a
       // confirmation in their own repo.
-      if (r.collection === membership.$type) {
+      if (r.collection === membership.$type && r.repo === did) {
         memberships.set(r.rkey, r.record.roles);
       }
       if (r.collection === confirmation.$type) confirmed.add(r.repo);
