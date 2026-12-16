@@ -15,7 +15,7 @@ export function createApp(
     revision?: string;
     pdsUrl?: string;
     announcementsRepo?: string;
-    knowledgeRepo?: string;
+    knowledgeRepos?: readonly string[];
     auth?: AuthContext;
   } = {},
 ) {
@@ -82,7 +82,10 @@ export function createApp(
 
       if (url.pathname === "/api/knowledge-base") {
         try {
-          json(200, await listKnowledge(options.pdsUrl, options.knowledgeRepo));
+          json(
+            200,
+            await listKnowledge(options.pdsUrl, options.knowledgeRepos),
+          );
         } catch {
           json(502, { error: "Could not reach the PDS" });
         }

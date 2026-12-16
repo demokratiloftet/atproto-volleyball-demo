@@ -9,11 +9,6 @@ import {
   type Profile,
 } from "atproto-posts";
 import type { KnowledgeResponse } from "../../server/api.ts";
-import { useDemo } from "../demo/DemoContext.tsx";
-import {
-  exampleKnowledgePosts,
-  exampleKnowledgeProfiles,
-} from "../demo/exampleData.ts";
 import type { Loadable } from "../ui/loadable.ts";
 import { Notice, PageHeader, TimeAgo } from "../ui/Page.tsx";
 import styles from "./KnowledgeTab.module.css";
@@ -24,15 +19,7 @@ import styles from "./KnowledgeTab.module.css";
  * origin (for blob URLs) in one envelope.
  */
 export function KnowledgeTab() {
-  const demo = useDemo();
-  const useReal = !demo.exampleData;
-
-  const real = useKnowledgeResponse(useReal);
-  const state = demo.present(
-    real,
-    { posts: exampleKnowledgePosts, profiles: exampleKnowledgeProfiles },
-    { posts: [], profiles: {} },
-  );
+  const state = useKnowledgeResponse();
 
   return (
     <section>
@@ -64,20 +51,13 @@ export function KnowledgeTab() {
   );
 }
 
-const EMPTY: KnowledgeResponse = { posts: [], profiles: {} };
-
-function useKnowledgeResponse(enabled: boolean): Loadable<KnowledgeResponse> {
-  const [state, setState] = useState<Loadable<KnowledgeResponse>>(() =>
-    enabled ? { status: "loading" } : { status: "ready", data: EMPTY },
-  );
+function useKnowledgeResponse(): Loadable<KnowledgeResponse> {
+  const [state, setState] = useState<Loadable<KnowledgeResponse>>({
+    status: "loading",
+  });
 
   useEffect(() => {
-    if (!enabled) {
-      setState({ status: "ready", data: EMPTY });
-      return;
-    }
     const controller = new AbortController();
-    setState({ status: "loading" });
     fetch("/api/knowledge-base", { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((body: unknown) => {
@@ -88,7 +68,7 @@ function useKnowledgeResponse(enabled: boolean): Loadable<KnowledgeResponse> {
         if (!controller.signal.aborted) setState({ status: "error" });
       });
     return () => controller.abort();
-  }, [enabled]);
+  }, []);
 
   return state;
 }
@@ -139,18 +119,11 @@ function FeedImage({
   );
 }
 
-/**
- * Demo-mode blobs use an `example:` prefix on the ref, pointing at a local
- * static file. Real posts have a CID; those go through `resolveBlobUrl`
- * and need the PDS origin from the server.
- */
 function imageSrc(
   image: PostImage,
   did: string,
   pdsUrl: string | undefined,
 ): string | undefined {
-  const link = image.blob.ref.$link;
-  if (link.startsWith("example:")) return link.slice("example:".length);
   if (pdsUrl === undefined) return undefined;
   return resolveBlobUrl({ pdsUrl, did, blob: image.blob });
 }

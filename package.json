@@ -10,11 +10,13 @@
   },
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
+    "predev": "bash scripts/ensure-sandbox-forwarders.sh",
     "dev": "concurrently -k -n api,web -c yellow,cyan pnpm:dev:api pnpm:dev:web",
     "dev:api": "node --env-file-if-exists=.env server/dev.ts",
     "dev:web": "vite",
     "build": "tsc -p tsconfig.server.json && vite build",
     "start": "node --env-file-if-exists=.env dist/server/index.js",
+    "preseed": "bash scripts/ensure-sandbox-forwarders.sh",
     "seed": "node --env-file-if-exists=.env scripts/seed.ts",
     "test": "node --test \"server/**/*.test.ts\"",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.scripts.json",
@@ -24,7 +26,7 @@
   },
   "dependencies": {
     "atproto-client": "github:demokratiloftet/atproto-client#efb5a033b529a84c4fd66390eb0597a33064b924",
-    "atproto-identity": "github:demokratiloftet/atproto-identity#6f5d2142cf8a9f8bc88f156e3de458fbbf32e858",
+    "atproto-identity": "link:../atproto-identity",
     "atproto-info": "github:demokratiloftet/atproto-info#8ecc79b472ff4b711459b1c1bc9b83540622fd1a",
     "atproto-posts": "github:demokratiloftet/atproto-posts#826bd4b69414aab7102a9d765788efd83dbffd0c",
     "react": "19.3.1",
