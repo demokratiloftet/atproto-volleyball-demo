@@ -567,7 +567,7 @@ packages:
     engines: {node: '>=24.16 <25', pnpm: '>=11 <12'}
 
   atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/d10d9dc3263584b5ff4be389b4dd428ebc7b833b:
-    resolution: {gitHosted: true, integrity: sha512-LLMqwKmil/XuPH6uhQ8jQFLz/FupXrgPKxD19nejOJMQblocJ/ViZ7FpK+k7V/y3f0tAYBi3xT/j6Xluq2sLbA==, tarball: https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/d10d9dc3263584b5ff4be389b4dd428ebc7b833b}
+    resolution: {gitHosted: true, tarball: https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/d10d9dc3263584b5ff4be389b4dd428ebc7b833b}
     version: 0.3.0
     engines: {node: '>=24.16 <25', pnpm: '>=11 <12'}
     peerDependencies:
