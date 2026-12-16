@@ -3,6 +3,7 @@
 // Falls back to a demo placeholder when auth is not configured
 // (SHOW_PLACEHOLDERS) — useful for screenshots and offline demos.
 
+import { Avatar, Button } from "@digdir/designsystemet-react";
 import { useCallback, useEffect, useState } from "react";
 import { SHOW_PLACEHOLDERS, useDemo } from "../demo/DemoContext.tsx";
 import { exampleUsers } from "../demo/exampleData.ts";
@@ -111,21 +112,23 @@ export function UserMenu() {
     const user = exampleUsers[demo.role];
     if (user === undefined) {
       return (
-        <button
+        <Button
           type="button"
-          className={styles.login}
+          variant="secondary"
+          data-color="accent"
+          data-size="sm"
           disabled
           title="Kommer: innlogging med Idrettens ID"
         >
           Logg inn
-        </button>
+        </Button>
       );
     }
     return (
       <div className={styles.user} title="Demo-bruker">
-        <span className={styles.avatar} aria-hidden="true">
+        <Avatar aria-hidden data-size="sm" data-color="accent">
           {initials(user.name)}
-        </span>
+        </Avatar>
         <span className={styles.who}>
           <span className={styles.name}>{user.name}</span>
           <span className={styles.detail}>{user.detail}</span>
@@ -141,16 +144,18 @@ export function UserMenu() {
           <span className={styles.name}>Oppretter konto…</span>
           <span className={styles.detail}>via {state.provider}</span>
         </span>
-        <button
+        <Button
           type="button"
-          className={styles.login}
+          variant="secondary"
+          data-color="accent"
+          data-size="sm"
           onClick={() =>
             state.suggestedHandle && createAccount(state.suggestedHandle)
           }
           disabled={!state.suggestedHandle}
         >
           Fullfør
-        </button>
+        </Button>
         {error && <span role="alert">{error}</span>}
       </div>
     );
@@ -161,16 +166,22 @@ export function UserMenu() {
       <div className={styles.user}>
         {/* Placeholder avatar: last two chars of DID. Replaced with real
             initials once we fetch NIF profile data (LOFT-247). */}
-        <span className={styles.avatar} aria-hidden="true">
+        <Avatar aria-hidden data-size="sm" data-color="accent">
           {state.did.slice(-2).toUpperCase()}
-        </span>
+        </Avatar>
         <span className={styles.who}>
           <span className={styles.name}>Logget inn</span>
           <span className={styles.detail}>{state.did}</span>
         </span>
-        <button type="button" className={styles.login} onClick={logout}>
+        <Button
+          type="button"
+          variant="secondary"
+          data-color="accent"
+          data-size="sm"
+          onClick={logout}
+        >
           Logg ut
-        </button>
+        </Button>
       </div>
     );
   }
@@ -180,22 +191,30 @@ export function UserMenu() {
   // notice the config is missing instead of seeing a silent empty header.
   if (!idrettensIdAvailable) {
     return (
-      <button
+      <Button
         type="button"
-        className={styles.login}
+        variant="secondary"
+        data-color="accent"
+        data-size="sm"
         disabled
         title="Idrettens ID er ikke konfigurert (NIF_OIDC_* env mangler)"
       >
         Logg inn
-      </button>
+      </Button>
     );
   }
 
   return (
     <>
-      <button type="button" className={styles.login} onClick={loginIdrettensId}>
+      <Button
+        type="button"
+        variant="secondary"
+        data-color="accent"
+        data-size="sm"
+        onClick={loginIdrettensId}
+      >
         Logg inn med Idrettens ID
-      </button>
+      </Button>
       {error && <span>{error}</span>}
     </>
   );

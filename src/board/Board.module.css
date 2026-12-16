@@ -5,7 +5,7 @@
 }
 
 .important {
-  border-left: 4px solid var(--warning);
+  border-left: 4px solid var(--ds-color-info-base-default);
 }
 
 .tags {

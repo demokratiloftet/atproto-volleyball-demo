@@ -2,65 +2,48 @@
   margin-bottom: 1.5rem;
 }
 
-.header h2 {
-  margin: 0;
-  font-size: 1.5rem;
-}
-
 .intro {
   margin: 0.25rem 0 0;
   color: var(--muted);
 }
 
-.notice {
-  margin: 0;
-  padding: 1.25rem 1.5rem;
+/* Notice: loading */
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.25rem 0;
   color: var(--muted);
-  background: var(--surface);
-  border: 1px solid var(--border);
+}
+
+/* Notice: error */
+.alert > * + * {
+  margin-top: 0.5rem;
+}
+
+/* Notice: empty. Calm and quiet: nothing is wrong. */
+.empty {
+  margin: 0;
+  padding: 2rem 1.5rem;
+  text-align: center;
+  color: var(--muted);
+  border: 1px dashed var(--border);
   border-radius: var(--radius);
 }
 
+/* Long tags ("Kun for spiller, trener/lagleder, dommer") wrap inside their
+ * card, where Designsystemet's Tag would keep them on one line. */
 .tag {
-  display: inline-block;
-  font-size: 0.75rem;
+  width: auto;
+  max-width: 100%;
+}
+
+/* A filled tag in the tag's own colour, with the theme's matching contrast
+ * colour for the text. Designsystemet's Tag only comes light or outlined. */
+.solid {
+  --dsc-tag-background: var(--ds-color-base-default);
+  --dsc-tag-color: var(--ds-color-base-contrast-default);
   font-weight: 600;
-  line-height: 1.5;
-  padding: 0.05rem 0.45rem;
-  border-radius: 2px;
-  white-space: nowrap;
-}
-
-.role {
-  color: var(--primary);
-  background: var(--primary-tint);
-}
-
-.important {
-  color: var(--warning);
-  background: var(--warning-tint);
-}
-
-.pinned {
-  color: var(--text-soft);
-  background: var(--bg);
-  border: 1px solid var(--border);
-}
-
-.neutral {
-  color: var(--muted);
-  background: var(--bg);
-  border: 1px solid var(--border);
-}
-
-.success {
-  color: var(--success);
-  background: var(--success-tint);
-}
-
-.waiting {
-  color: var(--muted);
-  background: var(--bg);
 }
 
 .comingSoon {

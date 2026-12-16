@@ -52,7 +52,7 @@ export function TeamPage() {
     return (
       <section>
         {header}
-        <Notice>
+        <Notice kind="empty">
           Du er ikke med i et lag. Lagsiden vises for spillere og trenere som er
           knyttet til et lag.
         </Notice>
@@ -64,9 +64,9 @@ export function TeamPage() {
     <section>
       {header}
       {state.status === "loading" ? (
-        <Notice>Laster…</Notice>
+        <Notice kind="loading">Henter laget…</Notice>
       ) : state.status === "error" ? (
-        <Notice>Kunne ikke hente laget. Prøv igjen senere.</Notice>
+        <Notice kind="error">Kunne ikke hente laget</Notice>
       ) : state.data === undefined ? (
         <ComingSoon>Lagsiden lages når grupper er på plass.</ComingSoon>
       ) : (
@@ -115,7 +115,7 @@ function TeamContent({ team, canPost }: { team: Team; canPost: boolean }) {
         )}
 
         {team.messages.length === 0 ? (
-          <Notice>Ingen beskjeder til laget ennå.</Notice>
+          <Notice kind="empty">Ingen beskjeder til laget ennå.</Notice>
         ) : (
           [...team.messages]
             .sort((a, b) => b.createdAt.localeCompare(a.createdAt))

@@ -1,3 +1,4 @@
+import { Card, Paragraph } from "@digdir/designsystemet-react";
 import { useEffect, useState } from "react";
 import {
   displayNameFor,
@@ -42,11 +43,13 @@ export function KnowledgeTab() {
       />
 
       {state.status === "loading" ? (
-        <Notice>Laster…</Notice>
+        <Notice kind="loading">Henter innlegg…</Notice>
       ) : state.status === "error" ? (
-        <Notice>Kunne ikke hente innhold. Prøv igjen senere.</Notice>
+        <Notice kind="error">Kunne ikke hente innlegg</Notice>
       ) : state.data.posts.length === 0 ? (
-        <Notice>Ingen innlegg ennå.</Notice>
+        <Notice kind="empty">
+          Ingen innlegg ennå. Råd fra fagfolk dukker opp her.
+        </Notice>
       ) : (
         <ol className={styles.feed}>
           {state.data.posts.map((post) => (
@@ -102,40 +105,47 @@ function FeedPost({
   profile: Profile | undefined;
   pdsUrl: string | undefined;
 }) {
-  return (
-    <article className={styles.post}>
-      <header className={styles.header}>
-        <span className={styles.author} title={post.author}>
-          {displayNameFor(profile, post.author)}
-        </span>
-        <span className={styles.dot} aria-hidden="true">
-          ·
-        </span>
-        <TimeAgo iso={post.value.createdAt} />
-      </header>
-      {post.value.image !== undefined && (
-        <FeedImage image={post.value.image} did={post.author} pdsUrl={pdsUrl} />
-      )}
-      <p className={styles.text}>{post.value.text}</p>
-    </article>
+  const header = (
+    <header className={styles.header}>
+      <span className={styles.author} title={post.author}>
+        {displayNameFor(profile, post.author)}
+      </span>
+      <span className={styles.dot} aria-hidden="true">
+        ·
+      </span>
+      <TimeAgo iso={post.value.createdAt} />
+    </header>
   );
-}
+  const text = <Paragraph>{post.value.text}</Paragraph>;
+  const image = post.value.image;
+  const src =
+    image === undefined ? undefined : imageSrc(image, post.author, pdsUrl);
 
-function FeedImage({
-  image,
-  did,
-  pdsUrl,
-}: {
-  image: PostImage;
-  did: string;
-  pdsUrl: string | undefined;
-}) {
-  const src = imageSrc(image, did, pdsUrl);
-  if (src === undefined) return null;
+  if (image === undefined || src === undefined) {
+    return (
+      <Card asChild>
+        <article>
+          {header}
+          {text}
+        </article>
+      </Card>
+    );
+  }
+
+  // Three blocks, so the image can reach the card's edges: a Card.Block that
+  // holds only a figure is drawn without padding.
   return (
-    <figure className={styles.figure}>
-      <img src={src} alt={image.alt} className={styles.image} />
-    </figure>
+    <Card asChild className={styles.withImage}>
+      <article>
+        <Card.Block className={styles.top}>{header}</Card.Block>
+        <Card.Block>
+          <figure className={styles.figure}>
+            <img src={src} alt={image.alt} className={styles.image} />
+          </figure>
+        </Card.Block>
+        <Card.Block className={styles.bottom}>{text}</Card.Block>
+      </article>
+    </Card>
   );
 }
 
