@@ -23,6 +23,8 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@digdir/designsystemet-css": "1.25.0",
+    "@digdir/designsystemet-react": "1.25.0",
     "atproto-client": "github:demokratiloftet/atproto-client#efb5a033b529a84c4fd66390eb0597a33064b924",
     "atproto-identity": "github:demokratiloftet/atproto-identity#6f5d2142cf8a9f8bc88f156e3de458fbbf32e858",
     "atproto-info": "github:demokratiloftet/atproto-info#8ecc79b472ff4b711459b1c1bc9b83540622fd1a",
