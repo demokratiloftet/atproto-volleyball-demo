@@ -7,9 +7,9 @@ import { pdsStatus } from "./pds.ts";
 import { listAnnouncements } from "./routes/announcements.ts";
 import { listKnowledge } from "./routes/knowledge.ts";
 import { createInfoCards } from "./routes/info.ts";
+import { readTeam } from "./routes/team.ts";
 import { EVENT_CONTEXT } from "./event.ts";
 import { type GroupConfig, createGroupConnection } from "./lib/groups.ts";
-import type { TeamResponse } from "./api.ts";
 
 export function createApp(
   options: {
@@ -116,14 +116,10 @@ export function createApp(
 
       if (url.pathname === "/api/team") {
         try {
-          const group = await team.read();
-          const body: TeamResponse = {
-            name: group?.name ?? null,
-            connected: group?.connected ?? false,
-            canConnect: team.canConnect,
-            members: group?.members ?? [],
-          };
-          json(200, body);
+          const viewer = auth?.service.current(req)?.did;
+          const body = await readTeam(team, viewer);
+          if (body) json(200, body);
+          else json(401, { error: "Authentication required" });
         } catch {
           json(502, { error: "Could not reach the group" });
         }

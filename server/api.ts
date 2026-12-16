@@ -22,22 +22,29 @@ export type Announcement = { uri: string; text: string; createdAt: string };
 export type InfoResponse = InfoCard[];
 
 /**
- * `GET /api/team`: the team group, read from its group host. `name` is `null`
- * when no group is configured, or the group shows its profile only to
- * members. `members` is empty until an admin of the group has approved the
- * app (`connected`), which they do at `/api/team/connect` when `canConnect`.
+ * `GET /api/team`: the team group, as much of it as the signed-in user may
+ * see. Answers 401 to anyone not signed in.
  */
-export type TeamResponse = {
-  name: string | null;
-  connected: boolean;
-  canConnect: boolean;
-  members: {
-    did: string;
-    handle?: string;
-    roles: string[];
-    confirmed: boolean;
-  }[];
-};
+export type TeamResponse =
+  /** No group is configured. */
+  | { status: "none" }
+  /**
+   * No admin of the group has approved the app yet, so it can't tell who is a
+   * member. They do that at `/api/team/connect`, when `canConnect`.
+   */
+  | { status: "not-connected"; name: string | null; canConnect: boolean }
+  | { status: "not-member" }
+  /** `name` is `null` when the group shows its profile only to members. */
+  | {
+      status: "member";
+      name: string | null;
+      members: {
+        did: string;
+        handle?: string;
+        roles: string[];
+        confirmed: boolean;
+      }[];
+    };
 
 /**
  * `GET /api/knowledge-base`: posts newest first, author profiles for

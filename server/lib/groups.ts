@@ -48,14 +48,13 @@ export type GroupMember = {
   confirmed: boolean;
 };
 
-export type GroupView = {
-  /** `undefined` when the group shows its profile only to members. */
-  name?: string;
-  /** Whether an admin has approved the app, so it reads as the group. */
-  connected: boolean;
-  /** Only when connected. */
-  members?: GroupMember[];
-};
+/** The group, as much of it as the person asking may see. */
+export type GroupView =
+  /** No admin has approved the app, so it can't tell who is a member. */
+  | { status: "not-connected"; name?: string }
+  | { status: "not-member" }
+  /** `name` is `undefined` when the group shows its profile only to members. */
+  | { status: "member"; name?: string; members: GroupMember[] };
 
 // The records this file reads, from the Atmosphere Groups lexicons. Only these
 // are declared, so anything else in a space comes back as invalid.
@@ -144,6 +143,58 @@ const memory = <T>() => {
     del: async (key: string) => void kept.delete(key),
   };
 };
+
+/** A record in a members space, as a `SpaceReader` gives it. */
+type MembersRecord = SpaceReader.AllRecordsItem<typeof members>;
+
+/**
+ * Who is in `group`, from the records in its members space, with the names of
+ * their roles and whether they are an admin.
+ */
+export async function membersOf(
+  group: string,
+  records: AsyncIterable<MembersRecord> | Iterable<MembersRecord>,
+) {
+  const roles = new Map<string, { name: string; admin: boolean }>();
+  const memberships = new Map<string, string[]>();
+  const confirmed = new Set<string>();
+  const takenDown = new Set<string>();
+  const now = new Date().toISOString();
+  for await (const r of records) {
+    if (!r.valid) continue;
+    // The one record a member writes: a confirmation, in their own repo.
+    if (r.collection === confirmation.$type) confirmed.add(r.repo);
+    // Members can write the others to their own repos too. Only the group's
+    // own count, or a member could make themselves an admin.
+    if (r.repo !== group) continue;
+    if (r.collection === role.$type) {
+      roles.set(r.rkey, {
+        name: r.record.displayName ?? r.rkey,
+        admin: (r.record.permissions ?? []).some(
+          (p) => p === ADMIN_SET || p.startsWith(`${ADMIN_SET}?`),
+        ),
+      });
+    }
+    // Keyed by the member's DID.
+    if (r.collection === membership.$type) {
+      memberships.set(r.rkey, r.record.roles);
+    }
+    // Labels count until they lapse.
+    if (r.collection === label.$type) {
+      const { uri, val, exp } = r.record;
+      if (val === "!takedown" && (!exp || exp > now)) takenDown.add(uri);
+    }
+  }
+  // A member the group has taken down no longer counts as one.
+  return [...memberships]
+    .filter(([did]) => !takenDown.has(did))
+    .map(([did, held]) => ({
+      did,
+      roles: held.map((key) => roles.get(key)?.name ?? key),
+      admin: held.some((key) => roles.get(key)?.admin),
+      confirmed: confirmed.has(did),
+    }));
+}
 
 /**
  * Connects to one group. Create it once per server: it keeps the group's
@@ -236,8 +287,8 @@ export function createGroupConnection(config: GroupConfig) {
     return undefined;
   }
 
-  /** The members space, read as the group, with each member's roles. */
-  async function readMembers(did: Did, signedIn: OAuthSession) {
+  /** The group's members, read as the group. */
+  function readMembers(did: Did, signedIn: OAuthSession) {
     const client = new Client(signedIn);
     const reader = SpaceReader.openSpace(
       members,
@@ -248,38 +299,7 @@ export function createGroupConnection(config: GroupConfig) {
         fetch,
       },
     );
-    const roles = new Map<string, { name: string; admin: boolean }>();
-    const memberships = new Map<string, string[]>();
-    const confirmed = new Set<string>();
-    const takenDown = new Set<string>();
-    const now = new Date().toISOString();
-    for await (const r of reader.allRecords()) {
-      if (!r.valid) continue;
-      // Members write to this space too, in their own repos. Only the group's
-      // own records say what roles there are and who holds them, or a member
-      // could make themselves an admin.
-      if (r.collection === role.$type && r.repo === did) {
-        roles.set(r.rkey, {
-          name: r.record.displayName ?? r.rkey,
-          admin: (r.record.permissions ?? []).some(
-            (p) => p === ADMIN_SET || p.startsWith(`${ADMIN_SET}?`),
-          ),
-        });
-      }
-      // A membership is keyed by its member's DID, and they confirm it with a
-      // confirmation in their own repo.
-      if (r.collection === membership.$type && r.repo === did) {
-        memberships.set(r.rkey, r.record.roles);
-      }
-      if (r.collection === confirmation.$type) confirmed.add(r.repo);
-      // Only the group's own labels count, until they lapse. A member it takes
-      // down is shown to no one.
-      if (r.collection === label.$type && r.repo === did) {
-        const { uri, val, exp } = r.record;
-        if (val === "!takedown" && (!exp || exp > now)) takenDown.add(uri);
-      }
-    }
-    return { roles, memberships, confirmed, takenDown };
+    return membersOf(did, reader.allRecords());
   }
 
   /** The handle a DID document names, if any. */
@@ -295,31 +315,39 @@ export function createGroupConnection(config: GroupConfig) {
   }
 
   return {
+    /** Whether the app has a group to read. */
+    configured: Boolean(config.group),
+
     /** Whether the app can ask an admin to approve it. */
     canConnect: Boolean(config.group && config.callbackUrl),
 
-    /** The group as the app sees it. `undefined` when no group is configured. */
-    async read(): Promise<GroupView | undefined> {
+    /**
+     * The group, as `viewer` may see it: only members get its members.
+     * `viewer` is the DID of whoever is signed in, which the caller has
+     * checked. `undefined` when no group is configured.
+     */
+    async read(viewer: string): Promise<GroupView | undefined> {
       if (!config.group) return undefined;
       const did = await resolveGroup();
-      const name = await readName(did);
-      if (!session) return { name, connected: false };
-
-      const { roles, memberships, confirmed, takenDown } = await readMembers(
-        did,
-        session,
-      );
-      const list = await Promise.all(
-        [...memberships]
-          .filter(([member]) => !takenDown.has(member))
-          .map(async ([member, held]) => ({
-            did: member,
-            handle: await handleOf(member),
-            roles: held.map((key) => roles.get(key)?.name ?? key),
-            confirmed: confirmed.has(member),
+      if (!session) {
+        return { status: "not-connected", name: await readName(did) };
+      }
+      const found = await readMembers(did, session);
+      if (!found.some((member) => member.did === viewer)) {
+        return { status: "not-member" };
+      }
+      return {
+        status: "member",
+        name: await readName(did),
+        members: await Promise.all(
+          found.map(async ({ did, roles, confirmed }) => ({
+            did,
+            handle: await handleOf(did),
+            roles,
+            confirmed,
           })),
-      );
-      return { name, connected: true, members: list };
+        ),
+      };
     },
 
     /** Where to send the browser for an admin of the group to approve the app. */
@@ -336,13 +364,8 @@ export function createGroupConnection(config: GroupConfig) {
     async callback(params: URLSearchParams): Promise<void> {
       approver = undefined;
       const { session: signedIn } = await oauthClient().callback(params);
-      const { roles, memberships } = await readMembers(
-        await resolveGroup(),
-        signedIn,
-      );
-      const isAdmin = (memberships.get(approver ?? "") ?? []).some(
-        (key) => roles.get(key)?.admin,
-      );
+      const found = await readMembers(await resolveGroup(), signedIn);
+      const isAdmin = found.some((m) => m.did === approver && m.admin);
       if (!isAdmin) {
         await signedIn.signOut();
         throw new Error("The app was approved by someone who isn't an admin");
