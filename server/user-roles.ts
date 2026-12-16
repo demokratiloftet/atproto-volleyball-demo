@@ -1,36 +1,34 @@
-// Pilot role assignment: an env-based DID → role map. Temporary stand-in for
-// role claims from NIF (LOFT-247). The valid role ids match `src/roles.ts`
-// — duplicated here because the server cannot import from `src/`.
+// Pilot role assignment: parses an env-based DID→role map into the
+// GrantsSource shape handleAuthRequest expects for /auth/me. Temporary
+// stand-in for real role claims from NIF (LOFT-247) or signed attestations.
 
-export const ROLE_IDS = [
+import type { GrantsSource, UserGrant } from "atproto-identity";
+
+const ROLE_IDS = new Set([
   "publikum",
   "spiller",
   "trener",
   "dommer",
   "arrangor",
-] as const;
-
-export type RoleId = (typeof ROLE_IDS)[number];
-
-export function isRoleId(value: unknown): value is RoleId {
-  return (
-    typeof value === "string" && (ROLE_IDS as readonly string[]).includes(value)
-  );
-}
+]);
 
 /**
- * Parse `PILOT_USER_ROLES=did1=role1,did2=role2`. Silently drops entries
- * that are malformed or use an unknown role.
+ * Parse `PILOT_USER_ROLES=did1=role1,did2=role2` into a GrantsSource that
+ * returns a single-role grants array per user. Unknown roles and malformed
+ * pairs are silently dropped.
  */
-export function parseUserRoles(value: string | undefined): Map<string, RoleId> {
-  const map = new Map<string, RoleId>();
-  if (!value) return map;
+export function pilotGrantsSource(value: string | undefined): GrantsSource {
+  const map = new Map<string, UserGrant[]>();
+  if (!value) return () => [];
   for (const pair of value.split(",")) {
     const eq = pair.indexOf("=");
     if (eq < 0) continue;
-    const did = pair.slice(0, eq).trim();
+    const subject = pair.slice(0, eq).trim();
     const role = pair.slice(eq + 1).trim();
-    if (did && isRoleId(role)) map.set(did, role);
+    if (!subject || !ROLE_IDS.has(role)) continue;
+    const existing = map.get(subject) ?? [];
+    existing.push({ subject, role });
+    map.set(subject, existing);
   }
-  return map;
+  return (did) => map.get(did) ?? [];
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Announcement } from "../../server/api.ts";
 import type { Loadable } from "../ui/loadable.ts";
 import { AudienceTag, Notice, PageHeader, Tag, TimeAgo } from "../ui/Page.tsx";
-import { useMe } from "../useMe.ts";
+import { useSession } from "atproto-identity/client";
 import {
   Button,
   Card,
@@ -57,7 +57,8 @@ function useAnnouncements(): [Loadable<BoardItem[]>, () => void] {
 /** Announcements from the organiser: pinned first, then newest first. */
 export function Board() {
   const [state, refresh] = useAnnouncements();
-  const me = useMe();
+  const session = useSession();
+  const isAdmin = session?.grants.some((g) => g.role === "arrangor") ?? false;
 
   return (
     <section>
@@ -66,7 +67,7 @@ export function Board() {
         intro="Beskjeder fra arrangøren, nyeste først."
       />
 
-      {me?.role === "arrangor" && <PublishForm onPublished={refresh} />}
+      {isAdmin && <PublishForm onPublished={refresh} />}
 
       {state.status === "loading" ? (
         <Notice>Laster…</Notice>

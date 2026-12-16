@@ -3,8 +3,8 @@
 // which filters them by role and groups them into sections.
 
 import { type LoadInfoCards, useInfoForContext } from "atproto-info/client";
+import { useSession } from "atproto-identity/client";
 import { roleLabel } from "../roles.ts";
-import { useMe } from "../useMe.ts";
 import { InfoPage } from "./InfoPage.tsx";
 import type { InfoResponse } from "../../server/api.ts";
 import { EVENT_CONTEXT } from "../../server/event.ts";
@@ -29,10 +29,10 @@ const loadInfoCards: LoadInfoCards = async (context, signal) => {
 };
 
 export function InfoTab() {
-  const me = useMe();
+  const session = useSession();
   const { sections, loading, error } = useInfoForContext(EVENT_CONTEXT, {
     load: loadInfoCards,
-    hasRole: (role) => role === me?.role,
+    hasRole: (role) => session?.grants.some((g) => g.role === role) ?? false,
     sectionOrder: SECTION_ORDER,
   });
 

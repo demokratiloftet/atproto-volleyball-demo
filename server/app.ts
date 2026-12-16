@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
-import type { AuthContext } from "atproto-identity";
+import type { AuthContext, GrantsSource } from "atproto-identity";
 import { handleAuthRequest } from "atproto-identity/server";
 import { pdsStatus } from "./pds.ts";
 import { listAnnouncements } from "./routes/announcements.ts";
@@ -10,7 +10,6 @@ import { createInfoCards } from "./routes/info.ts";
 import { readBlob } from "./routes/blob.ts";
 import { publishBoardPost } from "./routes/publish.ts";
 import { EVENT_CONTEXT } from "./event.ts";
-import type { RoleId } from "./user-roles.ts";
 
 const MAX_POST_BODY = 4 * 1024;
 
@@ -32,14 +31,15 @@ export function createApp(
     pdsUrl?: string;
     announcementsRepo?: string;
     knowledgeRepos?: readonly string[];
-    /** Pilot DID → role map. Admins (arrangor) may publish board posts; all
-     *  roles are used for audience filtering on the client. */
-    userRoles?: ReadonlyMap<string, RoleId>;
+    /** Produces a user's role grants. Served to the client via /auth/me
+     *  (by atproto-identity) and used server-side for admin checks. */
+    grantsSource?: GrantsSource;
     auth?: AuthContext;
   } = {},
 ) {
   const publicDir = resolve(options.publicDir ?? "dist/client");
   const auth = options.auth;
+  const grantsSource = options.grantsSource;
   const getInfoCards = createInfoCards();
   return createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -57,7 +57,8 @@ export function createApp(
       res.end(JSON.stringify(body));
     };
 
-    if (auth && (await handleAuthRequest(auth, req, res))) return;
+    if (auth && (await handleAuthRequest(auth, req, res, { grantsSource })))
+      return;
 
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
@@ -77,17 +78,13 @@ export function createApp(
           json(401, { error: "Authentication required" });
           return;
         }
-        const role: RoleId | null = session
-          ? (options.userRoles?.get(session.did) ?? null)
-          : null;
-
-        if (url.pathname === "/api/me" && method === "GET") {
-          json(200, { did: session?.did ?? null, role });
-          return;
-        }
 
         if (url.pathname === "/api/announcements" && method === "POST") {
-          if (!auth || !session || role !== "arrangor") {
+          const grants = session
+            ? await Promise.resolve(grantsSource?.(session.did) ?? [])
+            : [];
+          const isAdmin = grants.some((g) => g.role === "arrangor");
+          if (!auth || !session || !isAdmin) {
             json(403, { error: "Not allowed" });
             return;
           }
