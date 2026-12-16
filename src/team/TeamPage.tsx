@@ -1,11 +1,10 @@
 // "Mitt lag": the closed group for the user's team, with internal messages and
 // the member list. The team is a group on a group host, read through the
-// server's /api/team (LOFT-129): its name, and its members once an admin of
-// the group has connected the app. Messages are still to come; membership
+// server's /api/team, which shows it only to its members (LOFT-133). Membership
 // will come from club role attestations.
 
-import { useEffect, useState } from "react";
-import type { TeamResponse } from "../../server/api.ts";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
+import type { PostMessageRequest, TeamResponse } from "../../server/api.ts";
 import { useDemo } from "../demo/DemoContext.tsx";
 import { exampleTeam } from "../demo/exampleData.ts";
 import type { RoleId } from "../demo/roles.ts";
@@ -15,7 +14,7 @@ import styles from "./TeamPage.module.css";
 
 export type TeamMessage = {
   uri: string;
-  title: string;
+  title?: string;
   text: string;
   author: string;
   createdAt: string;
@@ -28,60 +27,100 @@ export type Team = {
   messages: TeamMessage[];
   /** Some of the members; the rest are counted in `memberCount`. */
   members: { name: string; role?: string; isYou?: RoleId }[];
-  /**
-   * Real groups only: where an admin connects the app to the group, while it
-   * isn't connected and so can't read the members.
-   */
-  connectUrl?: string;
 };
 
-/** The team group as the page shows it. No messages yet. */
-function toTeam(team: TeamResponse): Team | undefined {
-  if (team.name === null) return undefined;
+/** What it takes to post. Without `post`, the form shows but is switched off. */
+type Compose = { post?: (message: PostMessageRequest) => Promise<void> };
+
+/** What the page shows: a team, or why there is none to show. */
+type TeamState =
+  | { status: "member"; team: Team; canPost: boolean; hasBoard: boolean }
+  | { status: "signed-out" }
+  | Exclude<TeamResponse, { status: "member" }>;
+
+/** The team group as the page shows it. */
+function toState(body: TeamResponse): TeamState {
+  if (body.status !== "member") return body;
   return {
-    name: team.name,
-    memberCount: team.members.length,
-    messages: [],
-    members: team.members.map((member) => ({
-      name: member.handle ?? member.did,
-      role:
-        member.roles.join(", ") + (member.confirmed ? "" : " (ikke bekreftet)"),
-    })),
-    connectUrl:
-      !team.connected && team.canConnect ? "/api/team/connect" : undefined,
+    status: "member",
+    canPost: body.board?.canPost ?? false,
+    hasBoard: body.board !== null,
+    team: {
+      name: body.name ?? "Laget ditt",
+      memberCount: body.members.length,
+      messages: body.board?.messages ?? [],
+      members: body.members.map((member) => ({
+        name: member.handle ?? member.did,
+        role:
+          member.roles.join(", ") +
+          (member.confirmed ? "" : " (ikke bekreftet)"),
+      })),
+    },
   };
 }
 
-/** The team group from the server. `undefined` when none is configured. */
-function useTeam(): Loadable<Team | undefined> {
-  const [state, setState] = useState<Loadable<Team | undefined>>({
+/** The team group from the server. */
+function useTeam(): [Loadable<TeamState>, reload: () => void] {
+  const [state, setState] = useState<Loadable<TeamState>>({
     status: "loading",
   });
+  const [loads, setLoads] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/team", { signal: controller.signal })
       .then(async (res) => {
+        if (res.status === 401) {
+          setState({ status: "ready", data: { status: "signed-out" } });
+          return;
+        }
         if (!res.ok) throw new Error(`Failed to load team: ${res.status}`);
-        const team: TeamResponse = await res.json();
-        setState({ status: "ready", data: toTeam(team) });
+        const body: TeamResponse = await res.json();
+        setState({ status: "ready", data: toState(body) });
       })
       .catch(() => {
         if (!controller.signal.aborted) setState({ status: "error" });
       });
     return () => controller.abort();
-  }, []);
-  return state;
+  }, [loads]);
+  return [state, useCallback(() => setLoads((n) => n + 1), [])];
+}
+
+async function postMessage(message: PostMessageRequest): Promise<void> {
+  const res = await fetch("/api/team/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(message),
+  });
+  if (!res.ok) throw new Error(`Failed to post: ${res.status}`);
 }
 
 const TEAM_ROLES: readonly string[] = ["spiller", "trener"];
 
 export function TeamPage() {
   const demo = useDemo();
-  const team = useTeam();
-  const state = demo.present<Team | undefined>(team, exampleTeam, {
-    ...exampleTeam,
-    messages: [],
+  const [team, reload] = useTeam();
+  const example = (messages: TeamMessage[]): TeamState => ({
+    status: "member",
+    team: { ...exampleTeam, messages },
+    canPost: demo.hasRole("trener"),
+    hasBoard: true,
   });
+  const state = demo.present<TeamState>(
+    team,
+    // The example team follows the role picked in the demo settings. Who sees
+    // the real one is for the server to say.
+    TEAM_ROLES.some(demo.hasRole)
+      ? example(exampleTeam.messages)
+      : { status: "not-member" },
+    example([]),
+  );
+  // There is no posting to the example team.
+  const post = demo.exampleData
+    ? undefined
+    : async (message: PostMessageRequest) => {
+        await postMessage(message);
+        reload();
+      };
 
   const header = (
     <PageHeader
@@ -90,18 +129,6 @@ export function TeamPage() {
     />
   );
 
-  if (!TEAM_ROLES.some(demo.hasRole)) {
-    return (
-      <section>
-        {header}
-        <Notice>
-          Du er ikke med i et lag. Lagsiden vises for spillere og trenere som er
-          knyttet til et lag.
-        </Notice>
-      </section>
-    );
-  }
-
   return (
     <section>
       {header}
@@ -109,16 +136,111 @@ export function TeamPage() {
         <Notice>Laster…</Notice>
       ) : state.status === "error" ? (
         <Notice>Kunne ikke hente laget. Prøv igjen senere.</Notice>
-      ) : state.data === undefined ? (
-        <ComingSoon>Lagsiden lages når grupper er på plass.</ComingSoon>
       ) : (
-        <TeamContent team={state.data} canPost={demo.hasRole("trener")} />
+        <TeamView state={state.data} post={post} />
       )}
     </section>
   );
 }
 
-function TeamContent({ team, canPost }: { team: Team; canPost: boolean }) {
+function TeamView({ state, post }: { state: TeamState } & Compose) {
+  switch (state.status) {
+    case "none":
+      return <ComingSoon>Lagsiden lages når grupper er på plass.</ComingSoon>;
+    case "signed-out":
+      return <Notice>Logg inn for å se laget ditt.</Notice>;
+    case "not-member":
+      return (
+        <Notice>
+          Du er ikke med i et lag. Lagsiden vises for spillere og trenere som er
+          knyttet til et lag.
+        </Notice>
+      );
+    case "not-connected":
+      return (
+        <Notice>
+          Demoen er ikke koblet til {state.name ?? "laget"} ennå, så lagsiden
+          kan ikke vises.
+          {state.canConnect && (
+            <>
+              {" "}
+              <a href="/api/team/connect">Koble til laget</a> (krever at du er
+              admin i gruppa).
+            </>
+          )}
+        </Notice>
+      );
+    case "member":
+      return <TeamContent {...state} post={post} />;
+  }
+}
+
+function ComposeForm({ post }: Compose) {
+  const [status, setStatus] = useState<"idle" | "sending" | "failed">("idle");
+  const disabled = post === undefined || status === "sending";
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (post === undefined) return;
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    setStatus("sending");
+    try {
+      await post({
+        text: String(data.get("text")),
+        important: data.has("important"),
+      });
+      form.reset();
+      setStatus("idle");
+    } catch {
+      setStatus("failed");
+    }
+  };
+
+  return (
+    <form className={styles.compose} onSubmit={submit}>
+      <label htmlFor="team-message" className={styles.composeLabel}>
+        Ny beskjed til laget
+      </label>
+      <textarea
+        id="team-message"
+        name="text"
+        className={styles.composeInput}
+        rows={3}
+        maxLength={2000}
+        required
+        disabled={disabled}
+      />
+      <div className={styles.composeRow}>
+        <label>
+          <input type="checkbox" name="important" disabled={disabled} /> Marker
+          som viktig
+        </label>
+        <button
+          type="submit"
+          className={styles.composeButton}
+          disabled={disabled}
+        >
+          Publiser til laget
+        </button>
+      </div>
+      {status === "failed" && (
+        <p role="alert">Kunne ikke publisere beskjeden. Prøv igjen.</p>
+      )}
+    </form>
+  );
+}
+
+function TeamContent({
+  team,
+  canPost,
+  hasBoard,
+  post,
+}: {
+  team: Team;
+  canPost: boolean;
+  hasBoard: boolean;
+} & Compose) {
   const demo = useDemo();
   const others = team.memberCount - team.members.length;
 
@@ -133,38 +255,11 @@ function TeamContent({ team, canPost }: { team: Team; canPost: boolean }) {
           </p>
         </div>
 
-        {team.connectUrl !== undefined && (
-          <Notice>
-            Demoen er ikke koblet til laget ennå, så medlemmene vises ikke.{" "}
-            <a href={team.connectUrl}>Koble til laget</a> (krever at du er admin
-            i gruppa).
-          </Notice>
-        )}
+        {canPost && <ComposeForm post={post} />}
 
-        {canPost && (
-          <form className={styles.compose} onSubmit={(e) => e.preventDefault()}>
-            <label htmlFor="team-message" className={styles.composeLabel}>
-              Ny beskjed til laget
-            </label>
-            <textarea
-              id="team-message"
-              className={styles.composeInput}
-              rows={3}
-              disabled
-            />
-            <div className={styles.composeRow}>
-              <label>
-                <input type="checkbox" disabled /> Marker som viktig
-              </label>
-              <button type="submit" className={styles.composeButton} disabled>
-                Publiser til laget
-              </button>
-            </div>
-            <ComingSoon>Bare trenere og lagledere kan skrive her.</ComingSoon>
-          </form>
-        )}
-
-        {team.messages.length === 0 ? (
+        {!hasBoard ? (
+          <Notice>Kunne ikke hente beskjedene til laget.</Notice>
+        ) : team.messages.length === 0 ? (
           <Notice>Ingen beskjeder til laget ennå.</Notice>
         ) : (
           [...team.messages]
@@ -175,7 +270,9 @@ function TeamContent({ team, canPost }: { team: Team; canPost: boolean }) {
                 className={`${styles.message} ${message.important ? styles.important : ""}`}
               >
                 {message.important && <Tag tone="important">Viktig</Tag>}
-                <h4 className={styles.messageTitle}>{message.title}</h4>
+                {message.title !== undefined && (
+                  <h4 className={styles.messageTitle}>{message.title}</h4>
+                )}
                 <p className={styles.messageText}>{message.text}</p>
                 <p className={styles.messageMeta}>
                   <strong>{message.author}</strong> ·{" "}
