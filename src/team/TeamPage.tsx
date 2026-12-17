@@ -9,20 +9,18 @@ import type { Loadable } from "../ui/loadable.ts";
 import { ComingSoon, Notice, PageHeader, Tag, TimeAgo } from "../ui/Page.tsx";
 import styles from "./TeamPage.module.css";
 
-export type TeamMessage = {
+type TeamMessage = {
   uri: string;
-  title?: string;
   text: string;
   author: string;
   createdAt: string;
   important?: boolean;
 };
 
-export type Team = {
+type Team = {
   name: string;
-  memberCount: number;
+  /** Newest first, as the server sends them. */
   messages: TeamMessage[];
-  /** Some of the members; the rest are counted in `memberCount`. */
   members: { name: string; role?: string }[];
 };
 
@@ -44,7 +42,6 @@ function toState(body: TeamResponse): TeamState {
     hasBoard: body.board !== null,
     team: {
       name: body.name ?? "Laget ditt",
-      memberCount: body.members.length,
       messages: body.board?.messages ?? [],
       members: body.members.map((member) => ({
         name: member.handle ?? member.did,
@@ -202,15 +199,13 @@ function TeamContent({
   canPost: boolean;
   hasBoard: boolean;
 } & Compose) {
-  const others = team.memberCount - team.members.length;
-
   return (
     <div className={styles.layout}>
       <div>
         <div className={styles.teamHead}>
           <h3 className={styles.teamName}>{team.name}</h3>
           <p className={styles.teamMeta}>
-            Du er medlem · {team.memberCount} personer ·{" "}
+            Du er medlem · {team.members.length} personer ·{" "}
             <Tag tone="neutral">Lukket gruppe</Tag>
           </p>
         </div>
@@ -222,24 +217,19 @@ function TeamContent({
         ) : team.messages.length === 0 ? (
           <Notice>Ingen beskjeder til laget ennå.</Notice>
         ) : (
-          [...team.messages]
-            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-            .map((message) => (
-              <article
-                key={message.uri}
-                className={`${styles.message} ${message.important ? styles.important : ""}`}
-              >
-                {message.important && <Tag tone="important">Viktig</Tag>}
-                {message.title !== undefined && (
-                  <h4 className={styles.messageTitle}>{message.title}</h4>
-                )}
-                <p className={styles.messageText}>{message.text}</p>
-                <p className={styles.messageMeta}>
-                  <strong>{message.author}</strong> ·{" "}
-                  <TimeAgo iso={message.createdAt} />
-                </p>
-              </article>
-            ))
+          team.messages.map((message) => (
+            <article
+              key={message.uri}
+              className={`${styles.message} ${message.important ? styles.important : ""}`}
+            >
+              {message.important && <Tag tone="important">Viktig</Tag>}
+              <p className={styles.messageText}>{message.text}</p>
+              <p className={styles.messageMeta}>
+                <strong>{message.author}</strong> ·{" "}
+                <TimeAgo iso={message.createdAt} />
+              </p>
+            </article>
+          ))
         )}
       </div>
 
@@ -256,11 +246,7 @@ function TeamContent({
               )}
             </li>
           ))}
-          {others > 0 && <li className={styles.more}>og {others} til</li>}
         </ul>
-        <p className={styles.sync}>
-          Medlemskap hentes automatisk fra klubbens rolleattester.
-        </p>
       </aside>
     </div>
   );

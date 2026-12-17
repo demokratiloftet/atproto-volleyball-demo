@@ -16,7 +16,7 @@ export type Account = ConstructorParameters<typeof Client>[0];
 
 /** Where the group lives, and how to reach it. From the operator's config. */
 export type GroupConfig = {
-  /** The group's handle or DID, e.g. `riders.groups.localtest.me`. */
+  /** The group's handle or DID, e.g. `riders.groups.test`. */
   group?: string;
   /** The PLC directory the group's DID is in. Defaults to plc.directory. */
   plcUrl?: string;

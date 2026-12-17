@@ -57,7 +57,6 @@ const policy = l.record(
 /** The board's space type. */
 export const BOARD = "no.demokratiloftet.group.board";
 const board = l.space("any", BOARD, [message, policy]);
-/** Each group has one board, under this key. */
 /** The key of a group's one board. */
 export const SKEY = "main";
 

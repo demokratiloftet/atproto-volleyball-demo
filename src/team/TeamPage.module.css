@@ -81,11 +81,6 @@
   border-left: 4px solid var(--warning);
 }
 
-.messageTitle {
-  margin: 0.2rem 0;
-  font-size: 1.05rem;
-}
-
 .messageText {
   margin: 0;
   white-space: pre-wrap;
@@ -126,18 +121,6 @@
 }
 
 .memberRole {
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-
-.more {
-  padding: 0.3rem 0;
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-
-.sync {
-  margin: 0.75rem 0 0;
   font-size: 0.8rem;
   color: var(--muted);
 }
