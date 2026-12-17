@@ -14,7 +14,7 @@ import {
 } from "atproto-identity";
 import { BOARD_CONTEXT } from "./announcements.ts";
 
-const POST_COLLECTION = "no.demokratiloftet.post.message";
+export const POST_COLLECTION = "no.demokratiloftet.post.message";
 
 export type PublishResult = { uri: string };
 

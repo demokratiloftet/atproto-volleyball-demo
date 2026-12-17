@@ -19,7 +19,9 @@ import styles from "./Board.module.css";
  */
 export type BoardItem = Announcement & {
   title?: string;
-  /** Who posted it, as a role: "Arrangør", "Sportslig leder". */
+  /** How to render the author on the card, as a role: "Arrangør",
+   *  "Sportslig leder". `Announcement.author` carries the DID; this is the
+   *  human-readable label the UI picks. */
   displayAuthor?: string;
   /** Roles the post is for. Missing or empty means everyone. */
   audience?: string[];
@@ -176,7 +178,10 @@ function PublishForm({
         <Textarea
           aria-label="Ny beskjed, synlig for alle"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            setError(null);
+          }}
           rows={3}
           maxLength={2000}
           placeholder="Skriv en melding til deltakerne…"
@@ -186,14 +191,20 @@ function PublishForm({
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
-            onChange={(e) => setImage(e.target.files?.[0] ?? null)}
+            onChange={(e) => {
+              setImage(e.target.files?.[0] ?? null);
+              setError(null);
+            }}
           />
         </label>
         {image && (
           <Textarea
             aria-label="Alt-tekst for bildet"
             value={alt}
-            onChange={(e) => setAlt(e.target.value)}
+            onChange={(e) => {
+              setAlt(e.target.value);
+              setError(null);
+            }}
             rows={2}
             maxLength={1000}
             placeholder="Beskriv bildet for skjermlesere"

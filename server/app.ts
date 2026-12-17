@@ -12,6 +12,7 @@ import {
   publishBoardPost,
   uploadBoardImage,
   deleteBoardPost,
+  POST_COLLECTION,
   type BoardPostImage,
 } from "./routes/publish.ts";
 import { EVENT_CONTEXT } from "./event.ts";
@@ -54,12 +55,33 @@ function parseAnnouncementUri(
   raw: string | null,
 ): { did: string; rkey: string } | undefined {
   if (!raw) return undefined;
-  const match =
-    /^at:\/\/(did:(?:plc|web):[^/]+)\/no\.demokratiloftet\.post\.message\/([A-Za-z0-9_.~:-]+)$/.exec(
-      raw,
-    );
+  const escaped = POST_COLLECTION.replace(/\./g, "\\.");
+  const match = new RegExp(
+    `^at://(did:(?:plc|web):[^/]+)/${escaped}/([A-Za-z0-9_.:-]+)$`,
+  ).exec(raw);
   if (!match) return undefined;
   return { did: match[1], rkey: match[2] };
+}
+
+/** Returns the session when the user holds the `arrangor` role, otherwise
+ *  writes a 403 response and returns `undefined`. Shaped to let the caller
+ *  skip optional-chaining on `session` after an allow:
+ *    const admin = await requireAdmin(...); if (!admin) return; use(admin.did) */
+async function requireAdmin<T extends { did: string }>(
+  session: T | undefined,
+  grantsSource: GrantsSource | undefined,
+  respond: (status: number, body: unknown) => void,
+): Promise<T | undefined> {
+  if (!session) {
+    respond(403, { error: "Not allowed" });
+    return undefined;
+  }
+  const grants = await Promise.resolve(grantsSource?.(session.did) ?? []);
+  if (!grants.some((g) => g.role === "arrangor")) {
+    respond(403, { error: "Not allowed" });
+    return undefined;
+  }
+  return session;
 }
 
 /** `undefined` → no image; `"invalid"` → malformed; a `BoardPostImage` → ok.
@@ -131,14 +153,12 @@ export function createApp(
         }
 
         if (url.pathname === "/api/announcements" && method === "POST") {
-          const grants = session
-            ? await Promise.resolve(grantsSource?.(session.did) ?? [])
-            : [];
-          const isAdmin = grants.some((g) => g.role === "arrangor");
-          if (!auth || !session || !isAdmin) {
+          if (!auth) {
             json(403, { error: "Not allowed" });
             return;
           }
+          const admin = await requireAdmin(session, grantsSource, json);
+          if (!admin) return;
           try {
             const body = await readJsonBody<{
               text?: unknown;
@@ -154,12 +174,7 @@ export function createApp(
               json(400, { error: "Invalid image attachment" });
               return;
             }
-            const result = await publishBoardPost(
-              auth,
-              session.did,
-              text,
-              image,
-            );
+            const result = await publishBoardPost(auth, admin.did, text, image);
             json(201, result);
           } catch (err) {
             console.error("publishBoardPost failed:", err);
@@ -172,14 +187,12 @@ export function createApp(
           url.pathname === "/api/announcements/upload-image" &&
           method === "POST"
         ) {
-          const grants = session
-            ? await Promise.resolve(grantsSource?.(session.did) ?? [])
-            : [];
-          const isAdmin = grants.some((g) => g.role === "arrangor");
-          if (!auth || !session || !isAdmin) {
+          if (!auth) {
             json(403, { error: "Not allowed" });
             return;
           }
+          const admin = await requireAdmin(session, grantsSource, json);
+          if (!admin) return;
           const mimeType = (req.headers["content-type"] ?? "")
             .split(";")[0]
             .trim()
@@ -198,7 +211,7 @@ export function createApp(
           try {
             const blob = await uploadBoardImage(
               auth,
-              session.did,
+              admin.did,
               bytes,
               mimeType,
             );
@@ -211,14 +224,12 @@ export function createApp(
         }
 
         if (url.pathname === "/api/announcements" && method === "DELETE") {
-          const grants = session
-            ? await Promise.resolve(grantsSource?.(session.did) ?? [])
-            : [];
-          const isAdmin = grants.some((g) => g.role === "arrangor");
-          if (!auth || !session || !isAdmin) {
+          if (!auth) {
             json(403, { error: "Not allowed" });
             return;
           }
+          const admin = await requireAdmin(session, grantsSource, json);
+          if (!admin) return;
           const parsed = parseAnnouncementUri(url.searchParams.get("uri"));
           if (!parsed) {
             json(400, { error: "Invalid or missing uri" });
@@ -226,12 +237,12 @@ export function createApp(
           }
           // OAuth scope would reject cross-repo deletes anyway; fail earlier
           // so the UI gets a clear 403 instead of a 502 from the PDS.
-          if (parsed.did !== session.did) {
+          if (parsed.did !== admin.did) {
             json(403, { error: "Cannot delete posts in another repo" });
             return;
           }
           try {
-            await deleteBoardPost(auth, session.did, parsed.rkey);
+            await deleteBoardPost(auth, admin.did, parsed.rkey);
             json(200, { ok: true });
           } catch (err) {
             console.error("deleteBoardPost failed:", err);
