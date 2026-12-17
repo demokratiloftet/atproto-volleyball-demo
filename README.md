@@ -24,17 +24,15 @@ The dev container has no Docker, so run [`atproto-sandbox`](../atproto-sandbox) 
 
 ```sh
 cd atproto-sandbox
-pnpm run up:groups
-pnpm run seed:groups
+pnpm run up
 curl http://127.0.0.1:2583/xrpc/_health
 ```
 
 It creates the fixture accounts `alice.test`, `bob.test` and `carol.test` (password
-`local-sandbox-only`). This app uses `alice.test` as the organiser. `up:groups` also starts a
-group host, and `seed:groups` makes the team "Mitt lag" shows: `riders.groups.test`, run by
-`alice.test` (who may post), with `bob.test` as a member (who reads) and `carol.test` outside
-it. Without groups, `pnpm run up` is enough and "Mitt lag" says there is no team. All data is
-discarded when the sandbox restarts.
+`local-sandbox-only`). This app uses `alice.test` as the organiser. The sandbox also runs a
+group host and makes the team "Mitt lag" shows: `riders.groups.test`, run by `alice.test`
+(who may post), with `bob.test` as a member (who reads) and `carol.test` outside it. All data
+is discarded when the sandbox restarts.
 
 ### 2. Configure
 
@@ -82,8 +80,8 @@ the context `nm-regionlag-volleyball-2027`. With `GROUP` set, it also makes the 
 board in the group, where members read and admins post (`scripts/team-board.ts`). It only runs against a local PDS (`localhost`,
 `127.0.0.1` or `host.docker.internal`), so made-up content cannot reach a real one. Each card has
 a fixed record key from its title, so running it again updates the cards instead of adding more.
-atproto-sandbox loses its records when it restarts: run `pnpm run seed:groups` there and
-`pnpm seed` here again afterwards, then restart `pnpm dev` and log in again. The team gets a
+atproto-sandbox loses its records when it restarts, and its `pnpm run up` makes the team again.
+Run `pnpm seed` here again afterwards, then restart `pnpm dev` and log in again. The team gets a
 new DID with each restart, and a running server keeps the one it found first.
 
 ### 3. Run
