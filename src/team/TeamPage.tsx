@@ -53,8 +53,9 @@ export function TeamPage() {
       <section>
         {header}
         <Notice kind="empty">
-          Du er ikke med i et lag. Lagsiden vises for spillere og trenere som er
-          knyttet til et lag.
+          {demo.role === "publikum"
+            ? "Logg inn for å se laget ditt. Lagsiden er for spillere og trenere."
+            : "Du er ikke med i et lag. Lagsiden vises for spillere og trenere som er knyttet til et lag."}
         </Notice>
       </section>
     );
@@ -155,7 +156,7 @@ function TeamContent({ team, canPost }: { team: Team; canPost: boolean }) {
           {others > 0 && <li className={styles.more}>og {others} til</li>}
         </ul>
         <p className={styles.sync}>
-          Medlemskap hentes automatisk fra klubbens rolleattester.
+          Klubben bestemmer hvem som er med. Feil lag? Spør laglederen din.
         </p>
       </aside>
     </div>

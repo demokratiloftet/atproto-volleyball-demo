@@ -68,13 +68,20 @@ export function Board() {
       ) : (
         <Posts
           items={state.data.filter((item) => demo.canSee(item.audience))}
+          viewerRole={demo.role}
         />
       )}
     </section>
   );
 }
 
-function Posts({ items }: { items: BoardItem[] }) {
+function Posts({
+  items,
+  viewerRole,
+}: {
+  items: BoardItem[];
+  viewerRole: string;
+}) {
   if (items.length === 0)
     return (
       <Notice kind="empty">
@@ -93,13 +100,13 @@ function Posts({ items }: { items: BoardItem[] }) {
   return (
     <div className={styles.posts}>
       {sorted.map((item) => (
-        <Post key={item.uri} item={item} />
+        <Post key={item.uri} item={item} viewerRole={viewerRole} />
       ))}
     </div>
   );
 }
 
-function Post({ item }: { item: BoardItem }) {
+function Post({ item, viewerRole }: { item: BoardItem; viewerRole: string }) {
   return (
     <Card asChild className={item.important ? styles.important : undefined}>
       <article>
@@ -109,7 +116,7 @@ function Post({ item }: { item: BoardItem }) {
           <div className={styles.tags}>
             {item.pinned && <Tag tone="pinned">Festet</Tag>}
             {item.important && <Tag tone="important">Viktig</Tag>}
-            <AudienceTag audience={item.audience} />
+            <AudienceTag audience={item.audience} viewerRole={viewerRole} />
           </div>
         )}
         {item.title !== undefined && (
