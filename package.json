@@ -25,9 +25,10 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@atproto-labs/did-resolver": "0.0.0-spaces-alpha-20261124235736",
-    "@atproto/lex": "0.0.0-spaces-alpha-20261124235736",
-    "@atproto/lex-space": "0.0.0-spaces-alpha-20261124235736",
+    "@atproto-labs/did-resolver": "0.4.1",
+    "@atproto/lex-client": "0.7.4",
+    "@atproto/lex-schema": "0.4.1",
+    "@atproto/lex-space": "0.1.2",
     "@digdir/designsystemet-css": "1.25.0",
     "@digdir/designsystemet-react": "1.25.0",
     "atproto-blob-proxy": "github:demokratiloftet/atproto-blob-proxy#4db219730666700aeceed515b857585c2298eeb0",

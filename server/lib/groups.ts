@@ -4,7 +4,8 @@
 // Generic on purpose: no volleyball terms, so it can move into atproto-groups.
 
 import { createDidResolver } from "@atproto-labs/did-resolver";
-import { Client, XrpcResponseError, l } from "@atproto/lex";
+import { Client, XrpcResponseError } from "@atproto/lex-client";
+import { l } from "@atproto/lex-schema";
 import { SpaceReader, delegationTokenProviderFor } from "@atproto/lex-space";
 import { publicFetch } from "atproto-identity";
 

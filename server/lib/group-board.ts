@@ -4,7 +4,8 @@
 // they may do, not just this app. The lexicons are in
 // lexicons/no/demokratiloftet/group/.
 
-import { Client, XrpcResponseError, l } from "@atproto/lex";
+import { Client, XrpcResponseError } from "@atproto/lex-client";
+import { l } from "@atproto/lex-schema";
 import {
   SpaceClient,
   SpaceReader,
