@@ -1,0 +1,14 @@
+# Extend gitleaks' default rules. Only the entropy-based generic-api-key rule
+# is suppressed inside scripts/fixtures/ — AT Protocol record keys there
+# (kebab-case strings like "bane-2-forsinket") trip its entropy threshold.
+# All other rules (AWS, GitHub tokens, private keys, Stripe, etc.) remain
+# active everywhere, so a real secret accidentally pasted into a fixture is
+# still caught.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "AT Protocol record keys in seed fixtures look like generic API keys to entropy heuristics."
+targetRules = ["generic-api-key"]
+paths = ['''scripts/fixtures/.*''']

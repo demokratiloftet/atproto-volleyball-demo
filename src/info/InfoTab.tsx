@@ -2,11 +2,9 @@
 // the PDS, through the server's /api/info and atproto-info's useInfoForContext,
 // which filters them by role and groups them into sections.
 
-import type { InfoCard, InfoSection } from "atproto-info";
+import type { InfoCard } from "atproto-info";
 import { type LoadInfoCards, useInfoForContext } from "atproto-info/client";
-import { useDemo } from "../demo/DemoContext.tsx";
-import { roleLabel } from "../demo/roles.ts";
-import type { Loadable } from "../ui/loadable.ts";
+import { roleLabel } from "../roles.ts";
 import { InfoPage } from "./InfoPage.tsx";
 import type { InfoResponse } from "../../server/api.ts";
 import { EVENT_CONTEXT } from "../../server/event.ts";
@@ -31,28 +29,6 @@ const loadInfoCards: LoadInfoCards = async (context, signal) => {
 };
 
 /**
- * Puts the cards meant for the viewer's role in a section of their own at the
- * top, so a player finds Fysio and Garderober without reading every section.
- * Sections left empty are dropped.
- */
-function viewerFirst(sections: InfoSection[], role: string): InfoSection[] {
-  const isForViewer = (card: InfoCard) =>
-    card.value.audience?.includes(role) ?? false;
-  const mine = sections.flatMap(({ cards }) => cards.filter(isForViewer));
-  if (mine.length === 0) return sections;
-  const rest = sections
-    .map(({ section, cards }) => ({
-      section,
-      cards: cards.filter((card) => !isForViewer(card)),
-    }))
-    .filter(({ cards }) => cards.length > 0);
-  return [
-    { section: `For deg som ${roleLabel(role).toLowerCase()}`, cards: mine },
-    ...rest,
-  ];
-}
-
-/**
  * The text a card's "Kopier adresse" button copies. The cards have no address
  * field, so a card with a "Kart" link is taken to be a place, and its
  * description its address.
@@ -63,31 +39,22 @@ function addressOf(card: InfoCard): string | undefined {
   return isPlace ? description : undefined;
 }
 
+// Role filtering is disabled until NIF roles land (LOFT-247). Audience-
+// restricted cards are hidden; everyone sees what is for everyone.
+const hasNoRole = () => false;
+
 export function InfoTab() {
-  const demo = useDemo();
   const { sections, loading, error } = useInfoForContext(EVENT_CONTEXT, {
     load: loadInfoCards,
-    hasRole: demo.hasRole,
+    hasRole: hasNoRole,
     sectionOrder: SECTION_ORDER,
   });
 
-  const real: Loadable<InfoSection[]> = loading
-    ? { status: "loading" }
-    : error !== undefined
-      ? { status: "error" }
-      : { status: "ready", data: sections };
-
-  // The demo bar's "Tilstand" can still force a state. Example data does not
-  // apply: these cards always come from the PDS.
-  const state = demo.override(real, []);
-
   return (
     <InfoPage
-      sections={
-        state.status === "ready" ? viewerFirst(state.data, demo.role) : []
-      }
-      loading={state.status === "loading"}
-      error={state.status === "error"}
+      sections={sections}
+      loading={loading}
+      error={error !== undefined}
       roleLabel={roleLabel}
       addressOf={addressOf}
     />
