@@ -3,6 +3,7 @@ import type { Announcement } from "../../server/api.ts";
 import type { Loadable } from "../ui/loadable.ts";
 import { AudienceTag, Notice, PageHeader, Tag, TimeAgo } from "../ui/Page.tsx";
 import { useSession } from "atproto-identity/client";
+import { hasRole, type RoleGrant } from "atproto-roles-client";
 import {
   Button,
   Card,
@@ -60,7 +61,12 @@ function useAnnouncements(): [Loadable<BoardItem[]>, () => void] {
 export function Board() {
   const [state, refresh] = useAnnouncements();
   const session = useSession();
-  const isAdmin = session?.grants.some((g) => g.role === "arrangor") ?? false;
+  const isAdmin = session
+    ? hasRole(session.grants as RoleGrant[], {
+        subject: session.did,
+        role: "arrangor",
+      })
+    : false;
   const [composing, setComposing] = useState(false);
 
   return (
