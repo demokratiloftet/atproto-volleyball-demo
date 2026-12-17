@@ -3,7 +3,7 @@ allowBuilds:
   # script runs `tsc` to compile dist/ before consumers import it.
   atproto-client@https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/efb5a033b529a84c4fd66390eb0597a33064b924: true
   # atproto-identity: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
-  atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/d10d9dc3263584b5ff4be389b4dd428ebc7b833b: true
+  atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/8eba8ebba7af66e39c078be528f3b69ece22c98c: true
   # atproto-info: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
   atproto-info@https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/8ecc79b472ff4b711459b1c1bc9b83540622fd1a: true
   # atproto-posts: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.

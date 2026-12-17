@@ -8,10 +8,19 @@ import { listAnnouncements } from "./routes/announcements.ts";
 import { listKnowledge } from "./routes/knowledge.ts";
 import { createInfoCards } from "./routes/info.ts";
 import { readBlob } from "./routes/blob.ts";
-import { publishBoardPost } from "./routes/publish.ts";
+import {
+  publishBoardPost,
+  uploadBoardImage,
+  deleteBoardPost,
+  type BoardPostImage,
+} from "./routes/publish.ts";
 import { EVENT_CONTEXT } from "./event.ts";
 
 const MAX_POST_BODY = 4 * 1024;
+// Lexicon caps blob at 2 MB; cap the request body at the same size so we
+// reject oversized uploads before touching the PDS.
+const MAX_IMAGE_BODY = 2_000_000;
+const ALLOWED_IMAGE_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 async function readJsonBody<T>(req: IncomingMessage): Promise<T> {
   const chunks: Buffer[] = [];
@@ -22,6 +31,48 @@ async function readJsonBody<T>(req: IncomingMessage): Promise<T> {
     chunks.push(chunk as Buffer);
   }
   return JSON.parse(Buffer.concat(chunks).toString("utf8")) as T;
+}
+
+async function readRawBody(
+  req: IncomingMessage,
+  maxBytes: number,
+): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  let total = 0;
+  for await (const chunk of req) {
+    total += (chunk as Buffer).length;
+    if (total > maxBytes) throw new Error("payload too large");
+    chunks.push(chunk as Buffer);
+  }
+  return Buffer.concat(chunks);
+}
+
+/** Extracts the DID and rkey from an `at://did/collection/rkey` announcement
+ *  URI. Accepts the fixed board post collection only, so a crafted URI cannot
+ *  be used to delete records in another collection. */
+function parseAnnouncementUri(
+  raw: string | null,
+): { did: string; rkey: string } | undefined {
+  if (!raw) return undefined;
+  const match =
+    /^at:\/\/(did:(?:plc|web):[^/]+)\/no\.demokratiloftet\.post\.message\/([A-Za-z0-9_.~:-]+)$/.exec(
+      raw,
+    );
+  if (!match) return undefined;
+  return { did: match[1], rkey: match[2] };
+}
+
+/** `undefined` → no image; `"invalid"` → malformed; a `BoardPostImage` → ok.
+ *  Only shape-checks: the blob ref is whatever the PDS returned from a prior
+ *  upload-image call, and the PDS will reject an invented one. */
+function parseImageField(raw: unknown): BoardPostImage | undefined | "invalid" {
+  if (raw === undefined || raw === null) return undefined;
+  if (typeof raw !== "object") return "invalid";
+  const { blob, alt } = raw as { blob?: unknown; alt?: unknown };
+  if (typeof alt !== "string" || alt.length === 0 || alt.length > 1000)
+    return "invalid";
+  if (blob === null || typeof blob !== "object") return "invalid";
+  return { blob: blob as BoardPostImage["blob"], alt };
 }
 
 export function createApp(
@@ -89,17 +140,102 @@ export function createApp(
             return;
           }
           try {
-            const body = await readJsonBody<{ text?: unknown }>(req);
+            const body = await readJsonBody<{
+              text?: unknown;
+              image?: unknown;
+            }>(req);
             const text = typeof body.text === "string" ? body.text.trim() : "";
             if (!text || text.length > 2000) {
               json(400, { error: "Text must be 1..2000 characters" });
               return;
             }
-            const result = await publishBoardPost(auth, session.did, text);
+            const image = parseImageField(body.image);
+            if (image === "invalid") {
+              json(400, { error: "Invalid image attachment" });
+              return;
+            }
+            const result = await publishBoardPost(
+              auth,
+              session.did,
+              text,
+              image,
+            );
             json(201, result);
           } catch (err) {
             console.error("publishBoardPost failed:", err);
             json(502, { error: "Could not publish to the PDS" });
+          }
+          return;
+        }
+
+        if (
+          url.pathname === "/api/announcements/upload-image" &&
+          method === "POST"
+        ) {
+          const grants = session
+            ? await Promise.resolve(grantsSource?.(session.did) ?? [])
+            : [];
+          const isAdmin = grants.some((g) => g.role === "arrangor");
+          if (!auth || !session || !isAdmin) {
+            json(403, { error: "Not allowed" });
+            return;
+          }
+          const mimeType = (req.headers["content-type"] ?? "")
+            .split(";")[0]
+            .trim()
+            .toLowerCase();
+          if (!ALLOWED_IMAGE_MIME.has(mimeType)) {
+            json(415, { error: "Unsupported image type" });
+            return;
+          }
+          let bytes: Buffer;
+          try {
+            bytes = await readRawBody(req, MAX_IMAGE_BODY);
+          } catch {
+            json(413, { error: "Image too large (max 2 MB)" });
+            return;
+          }
+          try {
+            const blob = await uploadBoardImage(
+              auth,
+              session.did,
+              bytes,
+              mimeType,
+            );
+            json(201, { blob });
+          } catch (err) {
+            console.error("uploadBoardImage failed:", err);
+            json(502, { error: "Could not upload to the PDS" });
+          }
+          return;
+        }
+
+        if (url.pathname === "/api/announcements" && method === "DELETE") {
+          const grants = session
+            ? await Promise.resolve(grantsSource?.(session.did) ?? [])
+            : [];
+          const isAdmin = grants.some((g) => g.role === "arrangor");
+          if (!auth || !session || !isAdmin) {
+            json(403, { error: "Not allowed" });
+            return;
+          }
+          const parsed = parseAnnouncementUri(url.searchParams.get("uri"));
+          if (!parsed) {
+            json(400, { error: "Invalid or missing uri" });
+            return;
+          }
+          // OAuth scope would reject cross-repo deletes anyway; fail earlier
+          // so the UI gets a clear 403 instead of a 502 from the PDS.
+          if (parsed.did !== session.did) {
+            json(403, { error: "Cannot delete posts in another repo" });
+            return;
+          }
+          try {
+            await deleteBoardPost(auth, session.did, parsed.rkey);
+            json(200, { ok: true });
+          } catch (err) {
+            console.error("deleteBoardPost failed:", err);
+            json(502, { error: "Could not delete from the PDS" });
           }
           return;
         }

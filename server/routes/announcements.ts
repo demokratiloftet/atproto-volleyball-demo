@@ -23,9 +23,19 @@ export async function listAnnouncements(
     limit: 50,
   });
 
-  return sortChronological(posts).map(({ uri, value }) => ({
+  return sortChronological(posts).map(({ uri, author, value }) => ({
     uri,
+    author: didFromUri(uri) ?? author,
     text: value.text,
     createdAt: value.createdAt,
+    ...(value.image ? { image: value.image } : {}),
   }));
+}
+
+/** `at://did:plc:xxx/collection/rkey` → `did:plc:xxx`. Mirrors the
+ *  normalisation in routes/knowledge.ts so the browser can use the DID
+ *  directly in `/api/blob` calls without a second resolve step. */
+function didFromUri(uri: string): string | undefined {
+  const match = /^at:\/\/(did:(?:plc|web):[^/]+)\//.exec(uri);
+  return match?.[1];
 }
