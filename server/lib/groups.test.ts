@@ -108,10 +108,14 @@ test("records that don't match their lexicon are ignored", async () => {
   assert.equal(found.length, 2);
 });
 
-test("asks only to read groups' own two spaces", () => {
+test("asks only to read the records it uses in groups' two spaces", () => {
   assert.equal(
     GROUP_SCOPE,
-    "space:org.atgrp.meta?authority=*&skey=self&action=read " +
-      "space:org.atgrp.members?authority=*&skey=self&action=read",
+    "space:org.atgrp.meta?authority=*&skey=self" +
+      "&collection=org.atgrp.about&action=read " +
+      "space:org.atgrp.members?authority=*&skey=self" +
+      "&collection=org.atgrp.role&collection=org.atgrp.membership" +
+      "&collection=org.atgrp.confirmation&collection=com.atproto.label.record" +
+      "&action=read",
   );
 });

@@ -107,10 +107,21 @@ const members = l.space("literal:self", "org.atgrp.members", [
   label,
 ]);
 
+/**
+ * Asks to read `records` in a group's `space`. The records are named, because
+ * without them a PDS has to look up the space's lexicon, and the whole login
+ * fails if it can't.
+ */
+const readScope = (space: string, records: { $type: string }[]) =>
+  `space:${space}?authority=*&skey=self&` +
+  records.map((record) => `collection=${record.$type}&`).join("") +
+  "action=read";
+
 /** What an app asks of a member's account to read their groups. */
-export const GROUP_SCOPE = ["org.atgrp.meta", "org.atgrp.members"]
-  .map((type) => `space:${type}?authority=*&skey=self&action=read`)
-  .join(" ");
+export const GROUP_SCOPE = [
+  readScope("org.atgrp.meta", [about]),
+  readScope("org.atgrp.members", [role, membership, confirmation, label]),
+].join(" ");
 
 /**
  * A `fetch` that sends requests for `localhost` to `loopbackHost` instead.

@@ -10,6 +10,8 @@ import {
   createPdsProvisioner,
   type AuthContext,
 } from "atproto-identity";
+import { BOARD_SCOPE } from "./lib/group-board.ts";
+import { GROUP_SCOPE } from "./lib/groups.ts";
 
 export function buildAuth(): AuthContext | undefined {
   const origin = process.env.APP_ORIGIN;
@@ -37,7 +39,12 @@ export function buildAuth(): AuthContext | undefined {
     // the community norm (Bluesky, statusphere, smoke-signal) while
     // fine-grained `repo:<nsid>?action=*` scopes mature. Authorization for
     // who gets to write what happens server-side via role checks.
-    scope: "atproto transition:generic",
+    // `transition:generic` covers no spaces, so with a team group configured
+    // we also ask to read the team and its board, and to post there.
+    scope: [
+      "atproto transition:generic",
+      ...(process.env.GROUP ? [GROUP_SCOPE, BOARD_SCOPE] : []),
+    ].join(" "),
     pdsUrl,
     plcUrl: process.env.PLC_URL,
     providers:
