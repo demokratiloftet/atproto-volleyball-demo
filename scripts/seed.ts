@@ -1,5 +1,6 @@
 // Writes example info cards, posts and a profile to a local PDS as the
-// organiser (alice.test).
+// organiser (alice.test), and makes the team's message board when a team
+// group is configured (GROUP).
 //
 //   pnpm seed
 //
@@ -15,6 +16,7 @@ import { atprotoClient } from "../server/atproto.ts";
 import { EVENT_CONTEXT } from "../server/event.ts";
 import { exampleInfo } from "./fixtures/infoCards.ts";
 import { examplePosts, type SeedPost } from "./fixtures/posts.ts";
+import { seedTeamBoard } from "./team-board.ts";
 
 const POST_COLLECTION = "no.demokratiloftet.post.message";
 const PROFILE_COLLECTION = "app.bsky.actor.profile";
@@ -137,6 +139,8 @@ async function main() {
     );
   }
   console.log(`Wrote ${examplePosts.length} posts to ${identifier}.`);
+
+  await seedTeamBoard(pdsUrl, session.accessJwt);
 }
 
 /** Uploads bytes to `com.atproto.repo.uploadBlob` and returns the image

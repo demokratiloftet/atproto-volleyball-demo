@@ -53,10 +53,12 @@ const policy = l.record(
     }),
   }),
 );
-const BOARD = "no.demokratiloftet.group.board";
+/** The board's space type. */
+export const BOARD = "no.demokratiloftet.group.board";
 const board = l.space("any", BOARD, [message, policy]);
 /** Each group has one board, under this key. */
-const SKEY = "main";
+/** The key of a group's one board. */
+export const SKEY = "main";
 
 /** What an app asks of a member's account to use the boards of their groups. */
 export const BOARD_SCOPE = `space:${BOARD}?authority=*&collection=${message.$type}&action=read&action=create`;
