@@ -90,17 +90,15 @@ server/
 src/
   App.tsx     Header, tabs and footer. Each tab is one feature folder below.
   board/      Oppslagstavle: announcements from the organiser (atproto-posts, server fetch)
-  knowledge/  Kunnskapsbasen: feed of content from role models (atproto-posts, usePosts hook)
-  info/       Praktisk info: draws info cards it is given
-  team/       Mitt lag (placeholder)
-  user/       Who is logged in, in the header (placeholder)
-  demo/       Demo settings and example data. Temporary, see below.
+  knowledge/  Kunnskapsbasen: feed of content from role models (atproto-posts, resolveProfiles)
+  info/       Praktisk info: info cards from the PDS, through atproto-info
+  user/       Who is logged in, in the header
+  roles.ts    The roles a user can have; used by audience tags and info-card filtering
   ui/         Small building blocks shared by the tabs
   style.css   Global styles and colour variables. Component styles are *.module.css
               next to each component.
-public/       Static files served at the site root (example images, favicons).
 scripts/
-  seed.ts     Writes example info cards to a local PDS (pnpm seed)
+  seed.ts     Writes example info cards and posts to a local PDS (pnpm seed)
   fixtures/   The example content seed.ts writes
 docs/         Deployment notes (inherited from atproto-starter)
 ```
@@ -108,9 +106,7 @@ docs/         Deployment notes (inherited from atproto-starter)
 ### Adding a tab
 
 1. Make a folder in `src/` with the tab's component.
-2. Add the tab to `ALL_TABS` in `src/App.tsx`, and render the component for it. Set
-   `built: false` while it is a placeholder, so it is left out of production builds, and
-   `exampleData: false` once it only shows real data, so the example data banner is hidden there.
+2. Add the tab to `TABS` in `src/App.tsx`, and render the component for it.
 3. If it needs data, add a route in `server/routes/` and its response type in `server/api.ts`.
    The UI imports that type with `import type`, so a change on the server shows up as a
    type error in the UI.
@@ -132,26 +128,17 @@ Current integrations:
 
 Planned:
 
-- [`atproto-info`](../atproto-info) — Praktisk info tab will switch from app-local sections
-  to `useInfoForContext` once the package's client hook ships.
-- [`atproto-roles-client`](../atproto-roles-client) — the demo-settings role picker in
-  `src/demo/DemoContext.tsx` is a stand-in for `hasRole()` from this package.
+- [`atproto-roles-client`](../atproto-roles-client) — will provide `hasRole()` for
+  audience filtering; until then `InfoTab` passes `hasRole: () => false`, so only
+  content for everyone is shown.
 
-### Demo settings and example data
+### Seeded data
 
-So the design can be reviewed before the real data exists, the app shows placeholders: the
-"Spørsmål og svar" and "Mitt lag" tabs, the user in the header, and made-up example content in
-the tabs that have no real data yet. "Praktisk info" always shows the info cards in the PDS: run
-`pnpm seed` to fill a local one. A dark bar at the bottom of the page lets you view the app as a role (publikum,
-spiller, trener, dommer, arrangør), show a state (loading, error, empty), and turn the example
-data off to see the real data.
+The three built tabs all read from the local PDS. Run `pnpm seed` to write a
+minimal set of info cards and posts so the app has something to render; re-run
+after a sandbox restart.
 
-All of this is in development only, or in a build made with `VITE_SHOW_PLACEHOLDERS=true`, for
-example for a design review. A normal production build has none of it. The code is in
-`src/demo/`: remove a piece when the real component replaces it, for example the role picker when
-`atproto-roles-client` is in place.
-
-The example data and the seeded info cards are made up and have no phone numbers or passwords,
+The seeded content is made up and has no phone numbers or passwords,
 even fake ones: info cards and posts are public records in a PDS, whoever the app shows them to.
 
 ## Scripts
@@ -162,7 +149,7 @@ pnpm build         # production build
 pnpm start         # run the production build
 pnpm test          # node --test, all server/**/*.test.ts
 pnpm typecheck     # frontend, server and scripts
-pnpm seed          # write example info cards to the local PDS
+pnpm seed          # write example info cards and posts to the local PDS
 pnpm check         # format check, typecheck and tests (as in CI)
 pnpm format        # format with Prettier
 ```

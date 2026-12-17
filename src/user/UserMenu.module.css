@@ -20,6 +20,12 @@
   color: var(--muted);
 }
 
+.devLogin {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 @media (max-width: 720px) {
   .who {
     display: none;

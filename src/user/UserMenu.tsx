@@ -1,13 +1,14 @@
-// User menu backed by atproto-identity. Idrettens ID (NIF) is the only
-// login method; AT Protocol OAuth is deliberately not exposed here.
-// Falls back to a demo placeholder when auth is not configured
-// (SHOW_PLACEHOLDERS) — useful for screenshots and offline demos.
+// User menu backed by atproto-identity. Idrettens ID (NIF) is the intended
+// login method. While NIF credentials are pending we expose an AT Protocol
+// OAuth fallback behind VITE_ALLOW_AT_LOGIN so developers can log into the
+// pilot PDS with a handle + password. Remove the fallback when Idrettens ID
+// is live in prod (LOFT-251).
 
-import { Avatar, Button } from "@digdir/designsystemet-react";
+import { Avatar, Button, Input } from "@digdir/designsystemet-react";
 import { useCallback, useEffect, useState } from "react";
-import { SHOW_PLACEHOLDERS, useDemo } from "../demo/DemoContext.tsx";
-import { exampleUsers } from "../demo/exampleData.ts";
 import styles from "./UserMenu.module.css";
+
+const ALLOW_AT_LOGIN = import.meta.env.VITE_ALLOW_AT_LOGIN === "true";
 
 type AuthState =
   | { kind: "loading" }
@@ -15,15 +16,6 @@ type AuthState =
   | { kind: "anonymous" }
   | { kind: "onboarding"; provider: string; suggestedHandle?: string }
   | { kind: "signed-in"; did: string };
-
-function initials(name: string): string {
-  return name
-    .split(" ")
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}
 
 interface AuthStateResponse {
   user: { did: string } | null;
@@ -39,7 +31,7 @@ export function UserMenu() {
   const [state, setState] = useState<AuthState>({ kind: "loading" });
   const [error, setError] = useState<string | null>(null);
   const [idrettensIdAvailable, setIdrettensIdAvailable] = useState(false);
-  const demo = useDemo();
+  const [atHandle, setAtHandle] = useState("");
 
   const refresh = useCallback(async () => {
     try {
@@ -83,6 +75,24 @@ export function UserMenu() {
     }
   };
 
+  // Temporary dev fallback: AT Protocol OAuth against the pilot PDS. Only
+  // visible with VITE_ALLOW_AT_LOGIN=true. Remove once Idrettens ID is live.
+  const loginAt = async () => {
+    setError(null);
+    try {
+      const r = await fetch("/auth/atproto/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier: atHandle }),
+      });
+      const body = await r.json();
+      if (!r.ok) throw new Error(body.error ?? "Login failed");
+      window.location.assign(body.url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Login failed");
+    }
+  };
+
   const createAccount = async (handle: string) => {
     setError(null);
     try {
@@ -104,38 +114,7 @@ export function UserMenu() {
     await refresh();
   };
 
-  if (state.kind === "loading") return null;
-
-  // Auth not configured — fall back to the demo placeholder.
-  if (state.kind === "disabled") {
-    if (!SHOW_PLACEHOLDERS) return null;
-    const user = exampleUsers[demo.role];
-    if (user === undefined) {
-      return (
-        <Button
-          type="button"
-          variant="secondary"
-          data-color="accent"
-          data-size="sm"
-          disabled
-          title="Kommer: innlogging med Idrettens ID"
-        >
-          Logg inn
-        </Button>
-      );
-    }
-    return (
-      <div className={styles.user} title="Demo-bruker">
-        <Avatar aria-hidden data-size="sm" data-color="accent">
-          {initials(user.name)}
-        </Avatar>
-        <span className={styles.who}>
-          <span className={styles.name}>{user.name}</span>
-          <span className={styles.detail}>{user.detail}</span>
-        </span>
-      </div>
-    );
-  }
+  if (state.kind === "loading" || state.kind === "disabled") return null;
 
   if (state.kind === "onboarding") {
     return (
@@ -186,10 +165,11 @@ export function UserMenu() {
     );
   }
 
-  // Anonymous. Idrettens ID is the only login method; if the provider isn't
-  // configured yet (no NIF_OIDC_* env), show a disabled placeholder so devs
-  // notice the config is missing instead of seeing a silent empty header.
-  if (!idrettensIdAvailable) {
+  // Anonymous. Idrettens ID is the intended login method; if the provider
+  // isn't configured yet (no NIF_OIDC_* env) and the dev fallback is off,
+  // show a disabled placeholder so devs notice the config is missing instead
+  // of seeing a silent empty header.
+  if (!idrettensIdAvailable && !ALLOW_AT_LOGIN) {
     return (
       <Button
         type="button"
@@ -206,16 +186,46 @@ export function UserMenu() {
 
   return (
     <>
-      <Button
-        type="button"
-        variant="secondary"
-        data-color="accent"
-        data-size="sm"
-        onClick={loginIdrettensId}
-      >
-        Logg inn med Idrettens ID
-      </Button>
-      {error && <span>{error}</span>}
+      {idrettensIdAvailable && (
+        <Button
+          type="button"
+          variant="secondary"
+          data-color="accent"
+          data-size="sm"
+          onClick={loginIdrettensId}
+        >
+          Logg inn med Idrettens ID
+        </Button>
+      )}
+      {ALLOW_AT_LOGIN && (
+        <form
+          className={styles.devLogin}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void loginAt();
+          }}
+        >
+          <Input
+            data-size="sm"
+            type="text"
+            value={atHandle}
+            onChange={(e) => setAtHandle(e.target.value)}
+            placeholder="handle.example"
+            aria-label="AT Protocol handle"
+            autoComplete="username"
+          />
+          <Button
+            type="submit"
+            variant="secondary"
+            data-color="accent"
+            data-size="sm"
+            disabled={!atHandle}
+          >
+            Dev-login
+          </Button>
+        </form>
+      )}
+      {error && <span role="alert">{error}</span>}
     </>
   );
 }

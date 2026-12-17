@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 import type { Announcement } from "../../server/api.ts";
-import { useDemo } from "../demo/DemoContext.tsx";
-import { exampleAnnouncements } from "../demo/exampleData.ts";
 import type { Loadable } from "../ui/loadable.ts";
 import { AudienceTag, Notice, PageHeader, Tag, TimeAgo } from "../ui/Page.tsx";
 import { Card, Heading, Paragraph } from "@digdir/designsystemet-react";
@@ -23,13 +21,12 @@ export type BoardItem = Announcement & {
   important?: boolean;
 };
 
-function useAnnouncements(enabled: boolean): Loadable<BoardItem[]> {
+function useAnnouncements(): Loadable<BoardItem[]> {
   const [state, setState] = useState<Loadable<BoardItem[]>>({
     status: "loading",
   });
 
   useEffect(() => {
-    if (!enabled) return;
     const controller = new AbortController();
     fetch("/api/announcements", { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
@@ -43,16 +40,14 @@ function useAnnouncements(enabled: boolean): Loadable<BoardItem[]> {
         if (!controller.signal.aborted) setState({ status: "error" });
       });
     return () => controller.abort();
-  }, [enabled]);
+  }, []);
 
   return state;
 }
 
 /** Announcements from the organiser: pinned first, then newest first. */
 export function Board() {
-  const demo = useDemo();
-  const real = useAnnouncements(!demo.exampleData);
-  const state = demo.present(real, exampleAnnouncements, []);
+  const state = useAnnouncements();
 
   return (
     <section>
@@ -66,9 +61,7 @@ export function Board() {
       ) : state.status === "error" ? (
         <Notice kind="error">Kunne ikke hente kunngjøringer</Notice>
       ) : (
-        <Posts
-          items={state.data.filter((item) => demo.canSee(item.audience))}
-        />
+        <Posts items={state.data} />
       )}
     </section>
   );
