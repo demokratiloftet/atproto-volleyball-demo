@@ -7,7 +7,8 @@ import { pdsStatus } from "./pds.ts";
 import { listAnnouncements } from "./routes/announcements.ts";
 import { listKnowledge } from "./routes/knowledge.ts";
 import { createInfoCards } from "./routes/info.ts";
-import { readBlob } from "./routes/blob.ts";
+import { createBlobProxy } from "atproto-blob-proxy";
+import { createNodeAdapter } from "atproto-blob-proxy/node";
 import {
   publishBoardPost,
   uploadBoardImage,
@@ -114,6 +115,9 @@ export function createApp(
   const auth = options.auth;
   const grantsSource = options.grantsSource;
   const getInfoCards = createInfoCards();
+  const serveBlob = options.pdsUrl
+    ? createNodeAdapter(createBlobProxy({ pds: options.pdsUrl }))
+    : undefined;
   return createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -288,20 +292,11 @@ export function createApp(
       }
 
       if (url.pathname === "/api/blob") {
-        const did = url.searchParams.get("did") ?? "";
-        const cid = url.searchParams.get("cid") ?? "";
-        try {
-          const blob = await readBlob(options.pdsUrl, did, cid);
-          if (blob.body === null) {
-            res.writeHead(blob.status);
-            res.end();
-            return;
-          }
-          res.writeHead(blob.status, blob.headers);
-          res.end(blob.body);
-        } catch {
-          json(502, { error: "Could not reach the PDS" });
+        if (!serveBlob) {
+          json(502, { error: "PDS is not configured" });
+          return;
         }
+        await serveBlob(req, res);
         return;
       }
 
