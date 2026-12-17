@@ -43,15 +43,6 @@
   color: var(--primary);
 }
 
-.identifier {
-  font: inherit;
-  font-size: 0.9rem;
-  width: 9rem;
-  padding: 0.4rem 0.6rem;
-  border: 1px solid var(--muted);
-  border-radius: var(--radius);
-}
-
 .login:disabled {
   opacity: 0.6;
   cursor: not-allowed;

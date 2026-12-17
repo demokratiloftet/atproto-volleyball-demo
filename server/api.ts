@@ -61,12 +61,11 @@ export type TeamResponse =
 export type PostMessageRequest = { text: string; important?: boolean };
 
 /**
- * `GET /api/knowledge-base`: posts newest first, author profiles for
- * display-name resolution, and the PDS origin so the browser can build
- * blob URLs for images.
+ * `GET /api/knowledge-base`: posts newest first and author profiles for
+ * display-name resolution. Image blobs are fetched through `/api/blob` so
+ * the browser never needs direct access to the PDS.
  */
 export type KnowledgeResponse = {
   posts: Post[];
   profiles: Record<string, Profile>;
-  pdsUrl?: string;
 };

@@ -1,13 +1,13 @@
-// User menu backed by atproto-identity. Idrettens ID (NIF) is the only
-// login method; AT Protocol OAuth is deliberately not exposed here, except
-// under `pnpm dev`, to sign in as a test account (server/dev-auth.ts).
-// Falls back to a demo placeholder when auth is not configured
-// (SHOW_PLACEHOLDERS) — useful for screenshots and offline demos.
+// User menu backed by atproto-identity. Idrettens ID (NIF) is the intended
+// login method. While NIF credentials are pending we expose an AT Protocol
+// OAuth fallback behind VITE_ALLOW_AT_LOGIN so developers can log into the
+// pilot PDS with a handle + password. Remove the fallback when Idrettens ID
+// is live in prod (LOFT-251).
 
 import { useCallback, useEffect, useState } from "react";
-import { SHOW_PLACEHOLDERS, useDemo } from "../demo/DemoContext.tsx";
-import { exampleUsers } from "../demo/exampleData.ts";
 import styles from "./UserMenu.module.css";
+
+const ALLOW_AT_LOGIN = import.meta.env.VITE_ALLOW_AT_LOGIN === "true";
 
 type AuthState =
   | { kind: "loading" }
@@ -15,15 +15,6 @@ type AuthState =
   | { kind: "anonymous" }
   | { kind: "onboarding"; provider: string; suggestedHandle?: string }
   | { kind: "signed-in"; did: string };
-
-function initials(name: string): string {
-  return name
-    .split(" ")
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}
 
 interface AuthStateResponse {
   user: { did: string } | null;
@@ -39,7 +30,7 @@ export function UserMenu() {
   const [state, setState] = useState<AuthState>({ kind: "loading" });
   const [error, setError] = useState<string | null>(null);
   const [idrettensIdAvailable, setIdrettensIdAvailable] = useState(false);
-  const demo = useDemo();
+  const [atHandle, setAtHandle] = useState("");
 
   const refresh = useCallback(async () => {
     try {
@@ -83,13 +74,15 @@ export function UserMenu() {
     }
   };
 
-  const loginTestAccount = async (identifier: string) => {
+  // Temporary dev fallback: AT Protocol OAuth against the pilot PDS. Only
+  // visible with VITE_ALLOW_AT_LOGIN=true. Remove once Idrettens ID is live.
+  const loginAt = async () => {
     setError(null);
     try {
       const r = await fetch("/auth/atproto/start", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier }),
+        body: JSON.stringify({ identifier: atHandle }),
       });
       const body = await r.json();
       if (!r.ok) throw new Error(body.error ?? "Login failed");
@@ -121,36 +114,7 @@ export function UserMenu() {
     window.location.reload();
   };
 
-  if (state.kind === "loading") return null;
-
-  // Auth not configured — fall back to the demo placeholder.
-  if (state.kind === "disabled") {
-    if (!SHOW_PLACEHOLDERS) return null;
-    const user = exampleUsers[demo.role];
-    if (user === undefined) {
-      return (
-        <button
-          type="button"
-          className={styles.login}
-          disabled
-          title="Kommer: innlogging med Idrettens ID"
-        >
-          Logg inn
-        </button>
-      );
-    }
-    return (
-      <div className={styles.user} title="Demo-bruker">
-        <span className={styles.avatar} aria-hidden="true">
-          {initials(user.name)}
-        </span>
-        <span className={styles.who}>
-          <span className={styles.name}>{user.name}</span>
-          <span className={styles.detail}>{user.detail}</span>
-        </span>
-      </div>
-    );
-  }
+  if (state.kind === "loading" || state.kind === "disabled") return null;
 
   if (state.kind === "onboarding") {
     return (
@@ -193,37 +157,11 @@ export function UserMenu() {
     );
   }
 
-  // Under pnpm dev without Idrettens ID: sign in as a test account. Vite
-  // leaves this out of the production build.
-  if (import.meta.env.DEV && !idrettensIdAvailable) {
-    return (
-      <form
-        className={styles.user}
-        onSubmit={(e) => {
-          e.preventDefault();
-          const data = new FormData(e.currentTarget);
-          void loginTestAccount(String(data.get("identifier")));
-        }}
-      >
-        <input
-          name="identifier"
-          className={styles.identifier}
-          aria-label="Testbruker"
-          defaultValue="alice.test"
-          required
-        />
-        <button type="submit" className={styles.login}>
-          Logg inn (test)
-        </button>
-        {error && <span role="alert">{error}</span>}
-      </form>
-    );
-  }
-
-  // Anonymous. Idrettens ID is the only login method; if the provider isn't
-  // configured yet (no NIF_OIDC_* env), show a disabled placeholder so devs
-  // notice the config is missing instead of seeing a silent empty header.
-  if (!idrettensIdAvailable) {
+  // Anonymous. Idrettens ID is the intended login method; if the provider
+  // isn't configured yet (no NIF_OIDC_* env) and the dev fallback is off,
+  // show a disabled placeholder so devs notice the config is missing instead
+  // of seeing a silent empty header.
+  if (!idrettensIdAvailable && !ALLOW_AT_LOGIN) {
     return (
       <button
         type="button"
@@ -238,10 +176,36 @@ export function UserMenu() {
 
   return (
     <>
-      <button type="button" className={styles.login} onClick={loginIdrettensId}>
-        Logg inn med Idrettens ID
-      </button>
-      {error && <span>{error}</span>}
+      {idrettensIdAvailable && (
+        <button
+          type="button"
+          className={styles.login}
+          onClick={loginIdrettensId}
+        >
+          Logg inn med Idrettens ID
+        </button>
+      )}
+      {ALLOW_AT_LOGIN && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void loginAt();
+          }}
+        >
+          <input
+            type="text"
+            value={atHandle}
+            onChange={(e) => setAtHandle(e.target.value)}
+            placeholder="handle.example"
+            aria-label="AT Protocol handle"
+            autoComplete="username"
+          />
+          <button type="submit" className={styles.login} disabled={!atHandle}>
+            Dev-login
+          </button>
+        </form>
+      )}
+      {error && <span role="alert">{error}</span>}
     </>
   );
 }

@@ -5,9 +5,6 @@
 
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import type { PostMessageRequest, TeamResponse } from "../../server/api.ts";
-import { useDemo } from "../demo/DemoContext.tsx";
-import { exampleTeam } from "../demo/exampleData.ts";
-import type { RoleId } from "../demo/roles.ts";
 import type { Loadable } from "../ui/loadable.ts";
 import { ComingSoon, Notice, PageHeader, Tag, TimeAgo } from "../ui/Page.tsx";
 import styles from "./TeamPage.module.css";
@@ -26,11 +23,11 @@ export type Team = {
   memberCount: number;
   messages: TeamMessage[];
   /** Some of the members; the rest are counted in `memberCount`. */
-  members: { name: string; role?: string; isYou?: RoleId }[];
+  members: { name: string; role?: string }[];
 };
 
-/** What it takes to post. Without `post`, the form shows but is switched off. */
-type Compose = { post?: (message: PostMessageRequest) => Promise<void> };
+/** What it takes to post. */
+type Compose = { post: (message: PostMessageRequest) => Promise<void> };
 
 /** What the page shows: a team, or why there is none to show. */
 type TeamState =
@@ -94,33 +91,12 @@ async function postMessage(message: PostMessageRequest): Promise<void> {
   if (!res.ok) throw new Error(`Failed to post: ${res.status}`);
 }
 
-const TEAM_ROLES: readonly string[] = ["spiller", "trener"];
-
 export function TeamPage() {
-  const demo = useDemo();
-  const [team, reload] = useTeam();
-  const example = (messages: TeamMessage[]): TeamState => ({
-    status: "member",
-    team: { ...exampleTeam, messages },
-    canPost: demo.hasRole("trener"),
-    hasBoard: true,
-  });
-  const state = demo.present<TeamState>(
-    team,
-    // The example team follows the role picked in the demo settings. Who sees
-    // the real one is for the server to say.
-    TEAM_ROLES.some(demo.hasRole)
-      ? example(exampleTeam.messages)
-      : { status: "not-member" },
-    example([]),
-  );
-  // There is no posting to the example team.
-  const post = demo.exampleData
-    ? undefined
-    : async (message: PostMessageRequest) => {
-        await postMessage(message);
-        reload();
-      };
+  const [state, reload] = useTeam();
+  const post = async (message: PostMessageRequest) => {
+    await postMessage(message);
+    reload();
+  };
 
   const header = (
     <PageHeader
@@ -163,11 +139,10 @@ function TeamView({ state, post }: { state: TeamState } & Compose) {
 
 function ComposeForm({ post }: Compose) {
   const [status, setStatus] = useState<"idle" | "sending" | "failed">("idle");
-  const disabled = post === undefined || status === "sending";
+  const disabled = status === "sending";
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (post === undefined) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     setStatus("sending");
@@ -227,7 +202,6 @@ function TeamContent({
   canPost: boolean;
   hasBoard: boolean;
 } & Compose) {
-  const demo = useDemo();
   const others = team.memberCount - team.members.length;
 
   return (
@@ -276,10 +250,7 @@ function TeamContent({
         <ul className={styles.memberList}>
           {team.members.map((member) => (
             <li key={member.name} className={styles.member}>
-              <span>
-                {member.name}
-                {member.isYou === demo.role && " (deg)"}
-              </span>
+              <span>{member.name}</span>
               {member.role !== undefined && (
                 <span className={styles.memberRole}>{member.role}</span>
               )}

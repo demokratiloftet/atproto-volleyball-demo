@@ -8,6 +8,8 @@ import { listAnnouncements } from "./routes/announcements.ts";
 import { listKnowledge } from "./routes/knowledge.ts";
 import { createInfoCards } from "./routes/info.ts";
 import { type BoardAccess, postMessage, readTeam } from "./routes/team.ts";
+import { createBlobProxy } from "atproto-blob-proxy";
+import { createNodeAdapter } from "atproto-blob-proxy/node";
 import { EVENT_CONTEXT } from "./event.ts";
 import { postToBoard, readBoard } from "./lib/group-board.ts";
 import { type GroupConfig, createGroup } from "./lib/groups.ts";
@@ -19,7 +21,7 @@ export function createApp(
     pdsUrl?: string;
     announcementsRepo?: string;
     group?: GroupConfig;
-    knowledgeRepo?: string;
+    knowledgeRepos?: readonly string[];
     auth?: AuthContext;
   } = {},
 ) {
@@ -33,6 +35,9 @@ export function createApp(
     read: readBoard,
     post: postToBoard,
   };
+  const serveBlob = options.pdsUrl
+    ? createNodeAdapter(createBlobProxy({ pds: options.pdsUrl }))
+    : undefined;
   return createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -99,10 +104,22 @@ export function createApp(
 
       if (url.pathname === "/api/knowledge-base") {
         try {
-          json(200, await listKnowledge(options.pdsUrl, options.knowledgeRepo));
+          json(
+            200,
+            await listKnowledge(options.pdsUrl, options.knowledgeRepos),
+          );
         } catch {
           json(502, { error: "Could not reach the PDS" });
         }
+        return;
+      }
+
+      if (url.pathname === "/api/blob") {
+        if (!serveBlob) {
+          json(502, { error: "PDS is not configured" });
+          return;
+        }
+        await serveBlob(req, res);
         return;
       }
 

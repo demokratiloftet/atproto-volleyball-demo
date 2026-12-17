@@ -3,36 +3,23 @@ import {
   displayNameFor,
   parsePost,
   parseProfile,
-  resolveBlobUrl,
   type Post,
   type PostImage,
   type Profile,
 } from "atproto-posts";
 import type { KnowledgeResponse } from "../../server/api.ts";
-import { useDemo } from "../demo/DemoContext.tsx";
-import {
-  exampleKnowledgePosts,
-  exampleKnowledgeProfiles,
-} from "../demo/exampleData.ts";
 import type { Loadable } from "../ui/loadable.ts";
 import { Notice, PageHeader, TimeAgo } from "../ui/Page.tsx";
 import styles from "./KnowledgeTab.module.css";
 
 /**
  * Chronological feed of knowledge posts. Reads from `/api/knowledge-base`,
- * which returns posts, author profiles (for display names) and the PDS
- * origin (for blob URLs) in one envelope.
+ * which returns posts and author profiles for display-name resolution. Image
+ * blobs are fetched through `/api/blob` so the browser never touches the PDS
+ * directly.
  */
 export function KnowledgeTab() {
-  const demo = useDemo();
-  const useReal = !demo.exampleData;
-
-  const real = useKnowledgeResponse(useReal);
-  const state = demo.present(
-    real,
-    { posts: exampleKnowledgePosts, profiles: exampleKnowledgeProfiles },
-    { posts: [], profiles: {} },
-  );
+  const state = useKnowledgeResponse();
 
   return (
     <section>
@@ -54,7 +41,6 @@ export function KnowledgeTab() {
               <FeedPost
                 post={post}
                 profile={state.data.profiles[post.author]}
-                pdsUrl={state.data.pdsUrl}
               />
             </li>
           ))}
@@ -64,20 +50,13 @@ export function KnowledgeTab() {
   );
 }
 
-const EMPTY: KnowledgeResponse = { posts: [], profiles: {} };
-
-function useKnowledgeResponse(enabled: boolean): Loadable<KnowledgeResponse> {
-  const [state, setState] = useState<Loadable<KnowledgeResponse>>(() =>
-    enabled ? { status: "loading" } : { status: "ready", data: EMPTY },
-  );
+function useKnowledgeResponse(): Loadable<KnowledgeResponse> {
+  const [state, setState] = useState<Loadable<KnowledgeResponse>>({
+    status: "loading",
+  });
 
   useEffect(() => {
-    if (!enabled) {
-      setState({ status: "ready", data: EMPTY });
-      return;
-    }
     const controller = new AbortController();
-    setState({ status: "loading" });
     fetch("/api/knowledge-base", { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((body: unknown) => {
@@ -88,7 +67,7 @@ function useKnowledgeResponse(enabled: boolean): Loadable<KnowledgeResponse> {
         if (!controller.signal.aborted) setState({ status: "error" });
       });
     return () => controller.abort();
-  }, [enabled]);
+  }, []);
 
   return state;
 }
@@ -96,11 +75,9 @@ function useKnowledgeResponse(enabled: boolean): Loadable<KnowledgeResponse> {
 function FeedPost({
   post,
   profile,
-  pdsUrl,
 }: {
   post: Post;
   profile: Profile | undefined;
-  pdsUrl: string | undefined;
 }) {
   return (
     <article className={styles.post}>
@@ -114,24 +91,15 @@ function FeedPost({
         <TimeAgo iso={post.value.createdAt} />
       </header>
       {post.value.image !== undefined && (
-        <FeedImage image={post.value.image} did={post.author} pdsUrl={pdsUrl} />
+        <FeedImage image={post.value.image} did={post.author} />
       )}
       <p className={styles.text}>{post.value.text}</p>
     </article>
   );
 }
 
-function FeedImage({
-  image,
-  did,
-  pdsUrl,
-}: {
-  image: PostImage;
-  did: string;
-  pdsUrl: string | undefined;
-}) {
-  const src = imageSrc(image, did, pdsUrl);
-  if (src === undefined) return null;
+function FeedImage({ image, did }: { image: PostImage; did: string }) {
+  const src = `/api/blob?did=${encodeURIComponent(did)}&cid=${encodeURIComponent(image.blob.ref.$link)}`;
   return (
     <figure className={styles.figure}>
       <img src={src} alt={image.alt} className={styles.image} />
@@ -139,27 +107,11 @@ function FeedImage({
   );
 }
 
-/**
- * Demo-mode blobs use an `example:` prefix on the ref, pointing at a local
- * static file. Real posts have a CID; those go through `resolveBlobUrl`
- * and need the PDS origin from the server.
- */
-function imageSrc(
-  image: PostImage,
-  did: string,
-  pdsUrl: string | undefined,
-): string | undefined {
-  const link = image.blob.ref.$link;
-  if (link.startsWith("example:")) return link.slice("example:".length);
-  if (pdsUrl === undefined) return undefined;
-  return resolveBlobUrl({ pdsUrl, did, blob: image.blob });
-}
-
 function parseKnowledgeResponse(body: unknown): KnowledgeResponse {
   if (body === null || typeof body !== "object") {
     throw new Error("Expected a knowledge-base response object");
   }
-  const b = body as { posts?: unknown; profiles?: unknown; pdsUrl?: unknown };
+  const b = body as { posts?: unknown; profiles?: unknown };
   const posts = Array.isArray(b.posts)
     ? b.posts.flatMap(parsePostEnvelope)
     : [];
@@ -183,11 +135,7 @@ function parseKnowledgeResponse(body: unknown): KnowledgeResponse {
       }
     }
   }
-  return {
-    posts,
-    profiles,
-    pdsUrl: typeof b.pdsUrl === "string" ? b.pdsUrl : undefined,
-  };
+  return { posts, profiles };
 }
 
 function parsePostEnvelope(item: unknown): Post[] {

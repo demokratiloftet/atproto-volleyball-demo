@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import type { Announcement } from "../../server/api.ts";
-import { useDemo } from "../demo/DemoContext.tsx";
-import { exampleAnnouncements } from "../demo/exampleData.ts";
 import type { Loadable } from "../ui/loadable.ts";
 import { AudienceTag, Notice, PageHeader, Tag, TimeAgo } from "../ui/Page.tsx";
+import { Card, Heading, Paragraph } from "@digdir/designsystemet-react";
 import styles from "./Board.module.css";
 
 /**
@@ -22,13 +21,12 @@ export type BoardItem = Announcement & {
   important?: boolean;
 };
 
-function useAnnouncements(enabled: boolean): Loadable<BoardItem[]> {
+function useAnnouncements(): Loadable<BoardItem[]> {
   const [state, setState] = useState<Loadable<BoardItem[]>>({
     status: "loading",
   });
 
   useEffect(() => {
-    if (!enabled) return;
     const controller = new AbortController();
     fetch("/api/announcements", { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
@@ -42,16 +40,14 @@ function useAnnouncements(enabled: boolean): Loadable<BoardItem[]> {
         if (!controller.signal.aborted) setState({ status: "error" });
       });
     return () => controller.abort();
-  }, [enabled]);
+  }, []);
 
   return state;
 }
 
 /** Announcements from the organiser: pinned first, then newest first. */
 export function Board() {
-  const demo = useDemo();
-  const real = useAnnouncements(!demo.exampleData);
-  const state = demo.present(real, exampleAnnouncements, []);
+  const state = useAnnouncements();
 
   return (
     <section>
@@ -65,9 +61,7 @@ export function Board() {
       ) : state.status === "error" ? (
         <Notice>Kunne ikke hente kunngjøringer. Prøv igjen senere.</Notice>
       ) : (
-        <Posts
-          items={state.data.filter((item) => demo.canSee(item.audience))}
-        />
+        <Posts items={state.data} />
       )}
     </section>
   );
@@ -84,31 +78,39 @@ function Posts({ items }: { items: BoardItem[] }) {
       b.createdAt.localeCompare(a.createdAt),
   );
 
-  return sorted.map((item) => <Post key={item.uri} item={item} />);
+  return (
+    <div className={styles.posts}>
+      {sorted.map((item) => (
+        <Post key={item.uri} item={item} />
+      ))}
+    </div>
+  );
 }
 
 function Post({ item }: { item: BoardItem }) {
   return (
-    <article
-      className={`${styles.post} ${item.important ? styles.important : ""}`}
-    >
-      {(item.pinned === true ||
-        item.important === true ||
-        (item.audience?.length ?? 0) > 0) && (
-        <div className={styles.tags}>
-          {item.pinned && <Tag tone="pinned">Festet</Tag>}
-          {item.important && <Tag tone="important">Viktig</Tag>}
-          <AudienceTag audience={item.audience} />
+    <Card asChild className={item.important ? styles.important : undefined}>
+      <article>
+        {(item.pinned === true ||
+          item.important === true ||
+          (item.audience?.length ?? 0) > 0) && (
+          <div className={styles.tags}>
+            {item.pinned && <Tag tone="pinned">Festet</Tag>}
+            {item.important && <Tag tone="important">Viktig</Tag>}
+            <AudienceTag audience={item.audience} />
+          </div>
+        )}
+        {item.title !== undefined && (
+          <Heading level={3} data-size="xs">
+            {item.title}
+          </Heading>
+        )}
+        <Paragraph>{item.text}</Paragraph>
+        <div className={styles.meta}>
+          <span className={styles.author}>{item.author ?? "Arrangør"}</span>
+          <TimeAgo iso={item.createdAt} />
         </div>
-      )}
-      {item.title !== undefined && (
-        <h3 className={styles.title}>{item.title}</h3>
-      )}
-      <p className={styles.text}>{item.text}</p>
-      <div className={styles.meta}>
-        <span className={styles.author}>{item.author ?? "Arrangør"}</span>
-        <TimeAgo iso={item.createdAt} />
-      </div>
-    </article>
+      </article>
+    </Card>
   );
 }

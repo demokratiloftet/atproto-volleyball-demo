@@ -14,4 +14,4 @@ curl --fail --silent --show-error --location --retry 3 \
 
 tar -xzf "$scan_dir/gitleaks.tar.gz" -C "$scan_dir" gitleaks
 
-"$scan_dir/gitleaks" git . --redact --log-opts=--all
+"$scan_dir/gitleaks" git . --config .gitleaks.toml --redact --log-opts=--all

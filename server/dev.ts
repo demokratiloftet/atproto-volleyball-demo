@@ -9,6 +9,15 @@ const host = process.env.HOST ?? "127.0.0.1";
 // Vite's dev server, which passes /api and /auth on to this one.
 const origin = `http://127.0.0.1:${process.env.DEV_PORT ?? 5173}`;
 
+function parseRepos(value: string | undefined): string[] | undefined {
+  if (!value) return undefined;
+  const list = value
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return list.length > 0 ? list : undefined;
+}
+
 const server = createApp({
   pdsUrl: process.env.PDS_URL,
   announcementsRepo: process.env.ANNOUNCEMENTS_REPO,
@@ -19,6 +28,7 @@ const server = createApp({
     loopbackHost: process.env.GROUP_LOOPBACK_HOST,
   },
   auth: buildDevAuth(origin) ?? buildAuth(),
+  knowledgeRepos: parseRepos(process.env.KNOWLEDGE_REPOS),
 });
 
 server.listen(port, host, () =>

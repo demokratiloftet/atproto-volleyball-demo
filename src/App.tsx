@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 import { Board } from "./board/Board.tsx";
-import { DemoBar, ExampleDataBanner } from "./demo/DemoBar.tsx";
-import { DemoProvider, SHOW_PLACEHOLDERS } from "./demo/DemoContext.tsx";
 import { InfoTab } from "./info/InfoTab.tsx";
 import { KnowledgeTab } from "./knowledge/KnowledgeTab.tsx";
 import { PdsStatus } from "./PdsStatus.tsx";
@@ -9,19 +7,14 @@ import { TeamPage } from "./team/TeamPage.tsx";
 import { UserMenu } from "./user/UserMenu.tsx";
 import styles from "./App.module.css";
 
-// `built: false` tabs are placeholders, shown only with SHOW_PLACEHOLDERS.
-// `exampleData: true` tabs can show made-up content (the "Eksempeldata" switch);
-// set it to false when a tab only shows real data.
-const ALL_TABS = [
-  { id: "tavle", label: "Oppslagstavle", built: true, exampleData: true },
-  { id: "info", label: "Praktisk info", built: true, exampleData: false },
-  { id: "kunnskap", label: "Kunnskapsbasen", built: true, exampleData: true },
-  { id: "lag", label: "Mitt lag", built: false, exampleData: true },
+const TABS = [
+  { id: "tavle", label: "Oppslagstavle" },
+  { id: "info", label: "Praktisk info" },
+  { id: "kunnskap", label: "Kunnskapsbasen" },
+  { id: "lag", label: "Mitt lag" },
 ] as const;
 
-type TabId = (typeof ALL_TABS)[number]["id"];
-
-const TABS = ALL_TABS.filter((tab) => tab.built || SHOW_PLACEHOLDERS);
+type TabId = (typeof TABS)[number]["id"];
 
 // The selected tab is kept in the URL (#tavle, #info), so a tab can be linked to.
 function tabFromHash(): TabId {
@@ -30,14 +23,6 @@ function tabFromHash(): TabId {
 }
 
 export function App() {
-  return (
-    <DemoProvider>
-      <Shell />
-    </DemoProvider>
-  );
-}
-
-function Shell() {
   const [tab, setTab] = useState<TabId>(tabFromHash);
 
   useEffect(() => {
@@ -81,9 +66,6 @@ function Shell() {
       </nav>
 
       <main className={`container ${styles.main}`}>
-        {TABS.find(({ id }) => id === tab)?.exampleData && (
-          <ExampleDataBanner />
-        )}
         {tab === "tavle" && <Board />}
         {tab === "kunnskap" && <KnowledgeTab />}
         {tab === "info" && <InfoTab />}
@@ -96,8 +78,6 @@ function Shell() {
           <PdsStatus />
         </div>
       </footer>
-
-      {SHOW_PLACEHOLDERS && <DemoBar />}
     </>
   );
 }
