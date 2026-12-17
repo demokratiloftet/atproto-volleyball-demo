@@ -10,6 +10,8 @@ allowBuilds:
   atproto-info@https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/8ecc79b472ff4b711459b1c1bc9b83540622fd1a: true
   # atproto-posts: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
   atproto-posts@https://codeload.github.com/demokratiloftet/atproto-posts/tar.gz/826bd4b69414aab7102a9d765788efd83dbffd0c: true
+  # atproto-roles-client: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
+  atproto-roles-client@https://codeload.github.com/demokratiloftet/atproto-roles-client/tar.gz/862795bc81d5be8dce9773bfacf471eee7f43ce4: true
   core-js: false
 
 # Pin atproto-client's transitive deps to the versions its own pnpm-lock.yaml

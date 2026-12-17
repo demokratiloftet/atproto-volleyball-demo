@@ -37,6 +37,9 @@ importers:
       atproto-posts:
         specifier: github:demokratiloftet/atproto-posts#826bd4b69414aab7102a9d765788efd83dbffd0c
         version: https://codeload.github.com/demokratiloftet/atproto-posts/tar.gz/826bd4b69414aab7102a9d765788efd83dbffd0c(react@19.3.1)
+      atproto-roles-client:
+        specifier: github:demokratiloftet/atproto-roles-client#862795bc81d5be8dce9773bfacf471eee7f43ce4
+        version: https://codeload.github.com/demokratiloftet/atproto-roles-client/tar.gz/862795bc81d5be8dce9773bfacf471eee7f43ce4
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -603,6 +606,11 @@ packages:
     peerDependenciesMeta:
       react:
         optional: true
+
+  atproto-roles-client@https://codeload.github.com/demokratiloftet/atproto-roles-client/tar.gz/862795bc81d5be8dce9773bfacf471eee7f43ce4:
+    resolution: {gitHosted: true, integrity: sha512-Gn65J4UDpRoet9Ly6gunSUGNOIcPN3c97aXMTZWRdlOYAszuxG0ukh2Ubq20ubY32nWdCJkG9t5h5PjhHRjYwg==, tarball: https://codeload.github.com/demokratiloftet/atproto-roles-client/tar.gz/862795bc81d5be8dce9773bfacf471eee7f43ce4}
+    version: 0.1.0
+    engines: {node: '>=24.16 <25', pnpm: '>=11 <12'}
 
   cborg@4.5.8:
     resolution: {integrity: sha512-6/viltD51JklRhq4L7jC3zgy6gryuG5xfZ3kzpE+PravtyeQLeQmCYLREhQH7pWENg5pY4Yu/XCd6a7dKScVlw==}
@@ -1412,6 +1420,8 @@ snapshots:
   atproto-posts@https://codeload.github.com/demokratiloftet/atproto-posts/tar.gz/826bd4b69414aab7102a9d765788efd83dbffd0c(react@19.3.1):
     optionalDependencies:
       react: 19.3.1
+
+  atproto-roles-client@https://codeload.github.com/demokratiloftet/atproto-roles-client/tar.gz/862795bc81d5be8dce9773bfacf471eee7f43ce4: {}
 
   cborg@4.5.8: {}
 

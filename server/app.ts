@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
 import type { AuthContext, GrantsSource } from "atproto-identity";
 import { handleAuthRequest } from "atproto-identity/server";
+import { hasRole, type RoleGrant } from "atproto-roles-client";
 import { pdsStatus } from "./pds.ts";
 import { listAnnouncements } from "./routes/announcements.ts";
 import { listKnowledge } from "./routes/knowledge.ts";
@@ -77,8 +78,10 @@ async function requireAdmin<T extends { did: string }>(
     respond(403, { error: "Not allowed" });
     return undefined;
   }
-  const grants = await Promise.resolve(grantsSource?.(session.did) ?? []);
-  if (!grants.some((g) => g.role === "arrangor")) {
+  const grants = (await Promise.resolve(
+    grantsSource?.(session.did) ?? [],
+  )) as RoleGrant[];
+  if (!hasRole(grants, { subject: session.did, role: "arrangor" })) {
     respond(403, { error: "Not allowed" });
     return undefined;
   }
