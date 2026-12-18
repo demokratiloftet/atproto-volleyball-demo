@@ -2,62 +2,43 @@
 // API entry (server/dev.ts). Returns undefined when APP_ORIGIN is unset —
 // the app runs without auth in that case.
 //
-// Idrettens ID (NIF) OIDC + auto-provisjonering av DID. Provider og
-// provisioner er env-gated; UI skjuler knappen når NIF_OIDC_* ikke er satt.
+// atproto-identity's `buildAuth` handles the universal env parsing + HTTPS
+// safety checks; this file layers the NIF (Idrettens ID) OIDC provider and
+// the PDS provisioner on top, both env-gated so the auth system still
+// starts when NIF_OIDC_* is unset.
 
-import {
-  createAuth,
-  createPdsProvisioner,
-  type AuthContext,
-} from "atproto-identity";
+import { buildAuth, createPdsProvisioner } from "atproto-identity";
 
-export function buildAuth(): AuthContext | undefined {
-  const origin = process.env.APP_ORIGIN;
-  if (!origin) return undefined;
-
-  const encryptionKey = process.env.AUTH_ENCRYPTION_KEY;
-  // atproto-identity auto-generates and persists an encryption key when the
-  // env is unset. That is fine in dev, but in prod the key must come from a
-  // secrets manager so sessions survive container restarts / volume wipes.
-  if (origin.startsWith("https://") && !encryptionKey) {
-    throw new Error(
-      "AUTH_ENCRYPTION_KEY is required in production. Generate with `openssl rand -hex 32` and inject via your secrets manager.",
-    );
-  }
-
+export function buildPilotAuth() {
   const issuer = process.env.NIF_OIDC_ISSUER;
   const clientId = process.env.NIF_OIDC_CLIENT_ID;
   const pdsUrl = process.env.PDS_URL;
+  const nifConfigured = Boolean(issuer && clientId);
 
-  return createAuth({
-    origin,
-    storePath: process.env.AUTH_STORE_PATH ?? "./private-auth-data",
-    encryptionKey,
+  return buildAuth({
+    env: process.env,
     // AT Protocol OAuth scope: identity + broad repo write access. Matches
     // the community norm (Bluesky, statusphere, smoke-signal) while
     // fine-grained `repo:<nsid>?action=*` scopes mature. Authorization for
     // who gets to write what happens server-side via role checks.
     scope: "atproto transition:generic",
-    pdsUrl,
-    plcUrl: process.env.PLC_URL,
-    providers:
-      issuer && clientId
-        ? [
-            {
-              id: "idrettens-id",
-              label: "Idrettens ID",
-              issuer,
-              clientId,
-              clientSecret: process.env.NIF_OIDC_CLIENT_SECRET,
-              scopes: process.env.NIF_OIDC_SCOPES ?? "openid profile email",
-              acrValues: process.env.NIF_OIDC_ACR_VALUES,
-            },
-          ]
-        : [],
+    providers: nifConfigured
+      ? [
+          {
+            id: "idrettens-id",
+            label: "Idrettens ID",
+            issuer: issuer!,
+            clientId: clientId!,
+            clientSecret: process.env.NIF_OIDC_CLIENT_SECRET,
+            scopes: process.env.NIF_OIDC_SCOPES ?? "openid profile email",
+            acrValues: process.env.NIF_OIDC_ACR_VALUES,
+          },
+        ]
+      : [],
     // Auto-provisjonerer DIDs ved første NIF-innlogging. Dev: sandbox-PDS med
     // .test-handles. Prod venter på hostet PDS (LOFT-212).
     provisioner:
-      issuer && clientId && pdsUrl
+      nifConfigured && pdsUrl
         ? createPdsProvisioner({
             pdsUrl,
             handleDomain: process.env.HANDLE_DOMAIN ?? "test",

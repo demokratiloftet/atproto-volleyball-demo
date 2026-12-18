@@ -23,23 +23,23 @@ importers:
         specifier: 1.25.0
         version: 1.25.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       atproto-blob-proxy:
-        specifier: github:demokratiloftet/atproto-blob-proxy#4db219730666700aeceed515b857585c2298eeb0
-        version: https://codeload.github.com/demokratiloftet/atproto-blob-proxy/tar.gz/4db219730666700aeceed515b857585c2298eeb0
+        specifier: github:demokratiloftet/atproto-blob-proxy#ccf6634ed849d7e0f013d2fca2eb33d13629d2f8
+        version: https://codeload.github.com/demokratiloftet/atproto-blob-proxy/tar.gz/ccf6634ed849d7e0f013d2fca2eb33d13629d2f8
       atproto-client:
-        specifier: github:demokratiloftet/atproto-client#964874ade423f99695bd0f7718a666129e544b64
-        version: https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/964874ade423f99695bd0f7718a666129e544b64
+        specifier: github:demokratiloftet/atproto-client#95328889d14eae6b6a8c3a3fabe6ea730ed9544b
+        version: https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/95328889d14eae6b6a8c3a3fabe6ea730ed9544b
       atproto-identity:
-        specifier: github:demokratiloftet/atproto-identity#a25815a3897ca7a5763a672b421c832ce7643105
-        version: https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/a25815a3897ca7a5763a672b421c832ce7643105(react@19.3.1)
+        specifier: github:demokratiloftet/atproto-identity#b51c1395aef47419cb6ca2225760001c3ecbbaa9
+        version: https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/b51c1395aef47419cb6ca2225760001c3ecbbaa9(react@19.3.1)
       atproto-info:
-        specifier: github:demokratiloftet/atproto-info#8ecc79b472ff4b711459b1c1bc9b83540622fd1a
-        version: https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/8ecc79b472ff4b711459b1c1bc9b83540622fd1a(react@19.3.1)
+        specifier: github:demokratiloftet/atproto-info#e04c0755a644d872c80a0f31200917c49ebf8179
+        version: https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/e04c0755a644d872c80a0f31200917c49ebf8179(react@19.3.1)
       atproto-posts:
-        specifier: github:demokratiloftet/atproto-posts#8858ee7c66455e906d76fa3d28da10f49fefc765
-        version: https://codeload.github.com/demokratiloftet/atproto-posts/tar.gz/8858ee7c66455e906d76fa3d28da10f49fefc765(react@19.3.1)
+        specifier: github:demokratiloftet/atproto-posts#37f48a016b461b093202b44216f9b965077e30af
+        version: https://codeload.github.com/demokratiloftet/atproto-posts/tar.gz/37f48a016b461b093202b44216f9b965077e30af(react@19.3.1)
       atproto-roles:
-        specifier: github:demokratiloftet/atproto-roles#59678508738a26c04611ef44ca5e1e4999a336b8
-        version: https://codeload.github.com/demokratiloftet/atproto-roles/tar.gz/59678508738a26c04611ef44ca5e1e4999a336b8(react@19.3.1)
+        specifier: github:demokratiloftet/atproto-roles#00232b63c59b3c247150841073d25d2f06be0ba7
+        version: https://codeload.github.com/demokratiloftet/atproto-roles/tar.gz/00232b63c59b3c247150841073d25d2f06be0ba7(react@19.3.1)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -114,8 +114,8 @@ packages:
     resolution: {integrity: sha512-ecARZs4rBFY5OEr2XnsXBEx3IOgd9VGAdjiG0TUWgV6gIBIXbLm8QvMfn345yIZs99DY2q+Jbj0al/Bzuw3yBg==}
     engines: {node: '>=22'}
 
-  '@atproto/common-web@0.5.22':
-    resolution: {integrity: sha512-2LRiXX6NNamK4CJY5AUabO5jp5V1Azs2ICoiQF7lzHv5ZidSiL0bypxpQlWyQ584xTJF0358RrFNCH35Mdfxfg==}
+  '@atproto/common-web@0.5.23':
+    resolution: {integrity: sha512-fp4pvdIpxwxe0f2Hyl+Mh3U6A20lDA0jTmkn2e+3KplwA6V0mbYL3bBLhQjyudKDnV24v3uAcZh1rYwof7jeug==}
     engines: {node: '>=22'}
 
   '@atproto/crypto@0.5.9':
@@ -150,16 +150,16 @@ packages:
     resolution: {integrity: sha512-m4fZaj9tGcGlRdsP9fLr8+UCutv8ahClYNGkrS+29ZGcen9E4336wggUyzq/XTOKo69Qa2FRVG79pareXh7mFQ==}
     engines: {node: '>=22'}
 
-  '@atproto/lex-json@0.2.0':
-    resolution: {integrity: sha512-Qel0Q7/Ujy8FogJz6uKpGGL6tX7X/4rfjdlUTEQEr3t8qrQqi9PhZh3DBkKwltjE6rzXbqBUD0sROjBgc3TqVQ==}
+  '@atproto/lex-json@0.2.1':
+    resolution: {integrity: sha512-6xM2Acdh0jzTwf/dd9dL1wDxd1lbkO62Kxl578nOgEzrku3G/6+QKV+gN6mkCYearvEDZbibVVcDnHIsCMBN8Q==}
     engines: {node: '>=22'}
 
   '@atproto/lex-schema@0.4.0':
     resolution: {integrity: sha512-4ZGNUCqrA87zHPtojqdNTA+WjjkVrzUTPD+UXBXPBbl3vjoxGo5OUnEQdEgXviFucwhul6GdPIRFUhMieXdtNw==}
     engines: {node: '>=22'}
 
-  '@atproto/lexicon@0.7.24':
-    resolution: {integrity: sha512-Rbyaj3MHsMNOGdnOXapQT1rMYcRfIBv7d05WU+AMnwN9MTZCez3rCD0ZdLJsqkK5qEeKqWZmt1DBn1EGkoLbFA==}
+  '@atproto/lexicon@0.7.25':
+    resolution: {integrity: sha512-4pj6sAnpQNWWXQske/4GNRSj3NOfnoDSZ7LtbrM/K1Hv023QqpBP8z3J3PraMJnITj8lCQpBlSMDHIfK6WntHA==}
     engines: {node: '>=22'}
 
   '@atproto/oauth-client-node@0.5.22':
@@ -182,8 +182,8 @@ packages:
     resolution: {integrity: sha512-FGwxg6l4GAm4UB1MCZ4/2K2+khTbcm05noOAE7fHL6S9+0Uis7HMiP9G3wCExMiI/sGfnuqFQj5PCqbxAR+l7Q==}
     engines: {node: '>=22'}
 
-  '@atproto/space@0.1.0':
-    resolution: {integrity: sha512-23mnLl6guRWyWOYSDU5b6GGP98P4n5YyqunUO1u6Fe3Df7sjr8WWxkp91dsx6U9S6Qm++SQIxU7R56hFvRFDyw==}
+  '@atproto/space@0.1.1':
+    resolution: {integrity: sha512-O9V+1muhBoK0MQXCijY8U4+PWxws2yIMC/Sm0ujl52ND+16wgVxA7Rz0YO1Ls/cWKx9MoroHpay57MsaCKEvhg==}
     engines: {node: '>=22'}
 
   '@atproto/star@0.1.0':
@@ -563,18 +563,18 @@ packages:
     resolution: {integrity: sha512-4Dj6M28JB+oAH8kFkTLUo+a2jwOFkuqb3yucU0CANcRRUbxS0cP0nZYCGjcc3BNXwRIsUVmDGgzawme7zvJHvg==}
     engines: {node: '>=12'}
 
-  atproto-blob-proxy@https://codeload.github.com/demokratiloftet/atproto-blob-proxy/tar.gz/4db219730666700aeceed515b857585c2298eeb0:
-    resolution: {gitHosted: true, integrity: sha512-ajv1NMoSRcirJwhtV96fIkJ+T5ZuHYpjLn7zYQNRjs26B5IAHD39/VQoU4g6Hy/tbFw9uAsB7FV8AASa4P/jVA==, tarball: https://codeload.github.com/demokratiloftet/atproto-blob-proxy/tar.gz/4db219730666700aeceed515b857585c2298eeb0}
+  atproto-blob-proxy@https://codeload.github.com/demokratiloftet/atproto-blob-proxy/tar.gz/ccf6634ed849d7e0f013d2fca2eb33d13629d2f8:
+    resolution: {gitHosted: true, integrity: sha512-LIU0xnxxA1mJavAfUS2O+sRb7Gp2ZZvnJ7schxI+hUqhxXBHhcfUPNfvc1jJCrahqc0al2BqQ6wC6ztKgDC/cA==, tarball: https://codeload.github.com/demokratiloftet/atproto-blob-proxy/tar.gz/ccf6634ed849d7e0f013d2fca2eb33d13629d2f8}
     version: 0.1.0
     engines: {node: '>=24.16 <25', pnpm: '>=11 <12'}
 
-  atproto-client@https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/964874ade423f99695bd0f7718a666129e544b64:
-    resolution: {gitHosted: true, integrity: sha512-Ub6rR+PmElxlCH6lCge/CNlmi0EDMfWjbt3RhSIn+t9XOSelVyNianFfPk+VOQl4bkMIlSyeLZzgmXY6fGxUmQ==, tarball: https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/964874ade423f99695bd0f7718a666129e544b64}
+  atproto-client@https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/95328889d14eae6b6a8c3a3fabe6ea730ed9544b:
+    resolution: {gitHosted: true, integrity: sha512-Z+C1f0TzgoTTQbMzDVQK7s80IOUvVrJVW6osFQT65skSb9BSXYbwyhKZAnqRjogwX9DkopN24yDBUEgc3qVtzg==, tarball: https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/95328889d14eae6b6a8c3a3fabe6ea730ed9544b}
     version: 0.1.0
     engines: {node: '>=24.16 <25', pnpm: '>=11 <12'}
 
-  atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/a25815a3897ca7a5763a672b421c832ce7643105:
-    resolution: {gitHosted: true, tarball: https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/a25815a3897ca7a5763a672b421c832ce7643105}
+  atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/b51c1395aef47419cb6ca2225760001c3ecbbaa9:
+    resolution: {gitHosted: true, integrity: sha512-YvFqWcA8BFAxYJubocs4HEExj8w1jTgRsGy8Qcw8GUbaK+AY0Gmjfs1od55IF447xqagptpeWyR/MLTetI/6Ng==, tarball: https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/b51c1395aef47419cb6ca2225760001c3ecbbaa9}
     version: 0.3.0
     engines: {node: '>=24.16 <25', pnpm: '>=11 <12'}
     peerDependencies:
@@ -583,8 +583,8 @@ packages:
       react:
         optional: true
 
-  atproto-info@https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/8ecc79b472ff4b711459b1c1bc9b83540622fd1a:
-    resolution: {gitHosted: true, integrity: sha512-f/402reS4+kE8O7XYUq44Nj4nIs4fvOCFcGXCezbAG2WjSQbR5EQki7syzWg+1jpeGV3PcdrlQNfEGtDDWip+w==, tarball: https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/8ecc79b472ff4b711459b1c1bc9b83540622fd1a}
+  atproto-info@https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/e04c0755a644d872c80a0f31200917c49ebf8179:
+    resolution: {gitHosted: true, integrity: sha512-d2ZsRvW93MpCzfreF/xQ0e8L+UmMylJTMsbhO515DoIcF0jKepNo+yGJmePgXGE1kUrKYBFoOq2Zf8X1Ix9yOA==, tarball: https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/e04c0755a644d872c80a0f31200917c49ebf8179}
     version: 0.1.0
     engines: {node: '>=24.16 <25', pnpm: '>=11 <12'}
     peerDependencies:
@@ -593,8 +593,8 @@ packages:
       react:
         optional: true
 
-  atproto-posts@https://codeload.github.com/demokratiloftet/atproto-posts/tar.gz/8858ee7c66455e906d76fa3d28da10f49fefc765:
-    resolution: {gitHosted: true, integrity: sha512-ic4/yRsTNetF3def9CVuldyh0BpwlTZIXtI4PlNeJoE0XeFiwQ/5w137rMUz2J9133avUyDhKWhOlZ4ZJgLZSg==, tarball: https://codeload.github.com/demokratiloftet/atproto-posts/tar.gz/8858ee7c66455e906d76fa3d28da10f49fefc765}
+  atproto-posts@https://codeload.github.com/demokratiloftet/atproto-posts/tar.gz/37f48a016b461b093202b44216f9b965077e30af:
+    resolution: {gitHosted: true, integrity: sha512-EwqHxSXRa/EulUBS2v8Tm1UbgQHyKZapM840R+Ls0FU0EgRVML4SWK5+4BrtAGyWSjfrdJT/jKdnY04lX1p7BQ==, tarball: https://codeload.github.com/demokratiloftet/atproto-posts/tar.gz/37f48a016b461b093202b44216f9b965077e30af}
     version: 0.1.0
     engines: {node: '>=24.16 <25', pnpm: '>=11 <12'}
     peerDependencies:
@@ -603,8 +603,8 @@ packages:
       react:
         optional: true
 
-  atproto-roles@https://codeload.github.com/demokratiloftet/atproto-roles/tar.gz/59678508738a26c04611ef44ca5e1e4999a336b8:
-    resolution: {gitHosted: true, integrity: sha512-f0tHLT+jVqT3gMCvouUso5pDQi3xuQqjgH5wxsooaV6JerRPGlxeiN1k+2DTtO7fSd02a0MlEteB/0yZU46uYw==, tarball: https://codeload.github.com/demokratiloftet/atproto-roles/tar.gz/59678508738a26c04611ef44ca5e1e4999a336b8}
+  atproto-roles@https://codeload.github.com/demokratiloftet/atproto-roles/tar.gz/00232b63c59b3c247150841073d25d2f06be0ba7:
+    resolution: {gitHosted: true, integrity: sha512-sjnWBz6teAVU71V8F9ghgX9lYrh2zehzqETlRcmCfGT4DWHkSRS6oIpaav7DcIufoxa/c8jhu5k9tZZHu4c19A==, tarball: https://codeload.github.com/demokratiloftet/atproto-roles/tar.gz/00232b63c59b3c247150841073d25d2f06be0ba7}
     version: 0.2.0
     engines: {node: '>=24.16 <25', pnpm: '>=11 <12'}
     peerDependencies:
@@ -762,9 +762,6 @@ packages:
 
   multiformats@13.3.1:
     resolution: {integrity: sha512-QxowxTNwJ3r5RMctoGA5p13w5RbRT2QDkoM+yFlqfLiioBp78nhDjnRLvmSBI9+KAqN4VdgOVWM9c0CHd86m3g==}
-
-  multiformats@13.4.2:
-    resolution: {integrity: sha512-eh6eHCrRi1+POZ3dA+Dq1C6jhP1GNtr9CRINMb67OKzqW9I5DUuZM/3jLPlzhgpGeiNUlEGEbkCYChXMCc/8DQ==}
 
   nanoid@3.3.20:
     resolution: {integrity: sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ==}
@@ -1005,10 +1002,10 @@ snapshots:
 
   '@atproto-labs/simple-store@0.5.2': {}
 
-  '@atproto/common-web@0.5.22':
+  '@atproto/common-web@0.5.23':
     dependencies:
       '@atproto/lex-data': 0.1.11
-      '@atproto/lex-json': 0.2.0
+      '@atproto/lex-json': 0.2.1
       '@atproto/syntax': 0.8.0
       zod: 4.6.7
 
@@ -1035,7 +1032,7 @@ snapshots:
 
   '@atproto/jwk@0.8.0':
     dependencies:
-      multiformats: 13.4.2
+      multiformats: 13.3.1
       zod: 4.6.7
 
   '@atproto/jwk@0.9.0':
@@ -1050,11 +1047,11 @@ snapshots:
 
   '@atproto/lex-data@0.1.11':
     dependencies:
-      multiformats: 13.4.2
+      multiformats: 13.3.1
       tslib: 2.9.1
       unicode-segmenter: 0.14.5
 
-  '@atproto/lex-json@0.2.0':
+  '@atproto/lex-json@0.2.1':
     dependencies:
       '@atproto/lex-data': 0.1.11
       tslib: 2.9.1
@@ -1066,13 +1063,13 @@ snapshots:
       '@standard-schema/spec': 1.1.0
       tslib: 2.9.1
 
-  '@atproto/lexicon@0.7.24':
+  '@atproto/lexicon@0.7.25':
     dependencies:
-      '@atproto/common-web': 0.5.22
+      '@atproto/common-web': 0.5.23
       '@atproto/lex-data': 0.1.11
-      '@atproto/lex-json': 0.2.0
+      '@atproto/lex-json': 0.2.1
       '@atproto/syntax': 0.8.0
-      multiformats: 13.4.2
+      multiformats: 13.3.1
       zod: 4.6.7
 
   '@atproto/oauth-client-node@0.5.22':
@@ -1100,7 +1097,7 @@ snapshots:
       '@atproto/oauth-resolver': 0.0.7
       '@atproto/oauth-types': 0.9.1
       '@atproto/xrpc': 0.8.23
-      multiformats: 13.4.2
+      multiformats: 13.3.1
       zod: 4.6.7
 
   '@atproto/oauth-resolver@0.0.7':
@@ -1125,7 +1122,7 @@ snapshots:
       '@atproto/jwk': 0.9.0
       zod: 4.6.7
 
-  '@atproto/space@0.1.0':
+  '@atproto/space@0.1.1':
     dependencies:
       '@atproto/crypto': 0.5.9
       '@atproto/lex-cbor': 0.1.11
@@ -1148,7 +1145,7 @@ snapshots:
 
   '@atproto/xrpc@0.8.23':
     dependencies:
-      '@atproto/lexicon': 0.7.24
+      '@atproto/lexicon': 0.7.25
       zod: 4.6.7
 
   '@digdir/designsystemet-css@1.25.0':
@@ -1388,18 +1385,18 @@ snapshots:
 
   ansi-styles@6.2.3: {}
 
-  atproto-blob-proxy@https://codeload.github.com/demokratiloftet/atproto-blob-proxy/tar.gz/4db219730666700aeceed515b857585c2298eeb0:
+  atproto-blob-proxy@https://codeload.github.com/demokratiloftet/atproto-blob-proxy/tar.gz/ccf6634ed849d7e0f013d2fca2eb33d13629d2f8:
     dependencies:
       '@atproto/did': 0.5.7
       multiformats: 13.3.1
 
-  atproto-client@https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/964874ade423f99695bd0f7718a666129e544b64:
+  atproto-client@https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/95328889d14eae6b6a8c3a3fabe6ea730ed9544b:
     dependencies:
       '@atproto/crypto': 0.5.9
-      '@atproto/space': 0.1.0
+      '@atproto/space': 0.1.1
       zod: 4.6.7
 
-  atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/a25815a3897ca7a5763a672b421c832ce7643105(react@19.3.1):
+  atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/b51c1395aef47419cb6ca2225760001c3ecbbaa9(react@19.3.1):
     dependencies:
       '@atproto-labs/fetch-node': 0.5.0
       '@atproto/did': 0.5.7
@@ -1409,15 +1406,15 @@ snapshots:
     optionalDependencies:
       react: 19.3.1
 
-  atproto-info@https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/8ecc79b472ff4b711459b1c1bc9b83540622fd1a(react@19.3.1):
+  atproto-info@https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/e04c0755a644d872c80a0f31200917c49ebf8179(react@19.3.1):
     optionalDependencies:
       react: 19.3.1
 
-  atproto-posts@https://codeload.github.com/demokratiloftet/atproto-posts/tar.gz/8858ee7c66455e906d76fa3d28da10f49fefc765(react@19.3.1):
+  atproto-posts@https://codeload.github.com/demokratiloftet/atproto-posts/tar.gz/37f48a016b461b093202b44216f9b965077e30af(react@19.3.1):
     optionalDependencies:
       react: 19.3.1
 
-  atproto-roles@https://codeload.github.com/demokratiloftet/atproto-roles/tar.gz/59678508738a26c04611ef44ca5e1e4999a336b8(react@19.3.1):
+  atproto-roles@https://codeload.github.com/demokratiloftet/atproto-roles/tar.gz/00232b63c59b3c247150841073d25d2f06be0ba7(react@19.3.1):
     optionalDependencies:
       react: 19.3.1
 
@@ -1521,8 +1518,6 @@ snapshots:
   lru-cache@10.4.3: {}
 
   multiformats@13.3.1: {}
-
-  multiformats@13.4.2: {}
 
   nanoid@3.3.20: {}
 
@@ -1637,7 +1632,7 @@ snapshots:
 
   uint8arrays@5.1.1:
     dependencies:
-      multiformats: 13.4.2
+      multiformats: 13.3.1
 
   undici-types@7.24.6: {}
 

@@ -3,23 +3,31 @@ import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
 import type { AuthContext } from "atproto-identity";
 import { handleAuthRequest } from "atproto-identity/server";
-import { hasRole, type RoleGrant } from "atproto-roles";
-import { createGrantsHandler, type GrantsSource } from "atproto-roles/server";
-import { pdsStatus } from "./pds.ts";
+import {
+  createGrantsHandler,
+  requireRole,
+  type GrantsSource,
+} from "atproto-roles/server";
 import { listAnnouncements } from "./routes/announcements.ts";
 import { listKnowledge } from "./routes/knowledge.ts";
-import { createInfoCards } from "./routes/info.ts";
 import { createBlobProxy } from "atproto-blob-proxy";
 import { createNodeAdapter } from "atproto-blob-proxy/node";
-import { POST_COLLECTION } from "atproto-posts";
-import { createBoardPublisher, type BoardPostImage } from "./routes/publish.ts";
+import { createAtprotoClient, pdsStatus } from "atproto-client";
+import { listInfoCards } from "atproto-info/server";
+import { parsePostImage, parsePostUri } from "atproto-posts";
+import { publishPost, deletePost } from "atproto-posts/server";
+import { sessionFor } from "atproto-identity";
+import { BOARD_CONTEXT } from "./routes/announcements.ts";
 import { EVENT_CONTEXT } from "./event.ts";
 
 const MAX_POST_BODY = 4 * 1024;
-// Lexicon caps blob at 2 MB; cap the request body at the same size so we
-// reject oversized uploads before touching the PDS.
-const MAX_IMAGE_BODY = 2_000_000;
-const ALLOWED_IMAGE_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
+// Lexicon caps blob at 2 MB.
+const MAX_IMAGE_BYTES = 2_000_000;
+const ALLOWED_IMAGE_MIME: readonly string[] = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+];
 
 async function readJsonBody<T>(req: IncomingMessage): Promise<T> {
   const chunks: Buffer[] = [];
@@ -46,57 +54,6 @@ async function readRawBody(
   return Buffer.concat(chunks);
 }
 
-/** Extracts the DID and rkey from an `at://did/collection/rkey` announcement
- *  URI. Accepts the fixed board post collection only, so a crafted URI cannot
- *  be used to delete records in another collection. */
-function parseAnnouncementUri(
-  raw: string | null,
-): { did: string; rkey: string } | undefined {
-  if (!raw) return undefined;
-  const escaped = POST_COLLECTION.replace(/\./g, "\\.");
-  const match = new RegExp(
-    `^at://(did:(?:plc|web):[^/]+)/${escaped}/([A-Za-z0-9_.:-]+)$`,
-  ).exec(raw);
-  if (!match) return undefined;
-  return { did: match[1], rkey: match[2] };
-}
-
-/** Returns the session when the user holds the `arrangor` role, otherwise
- *  writes a 403 response and returns `undefined`. Shaped to let the caller
- *  skip optional-chaining on `session` after an allow:
- *    const admin = await requireAdmin(...); if (!admin) return; use(admin.did) */
-async function requireAdmin<T extends { did: string }>(
-  session: T | undefined,
-  grantsSource: GrantsSource | undefined,
-  respond: (status: number, body: unknown) => void,
-): Promise<T | undefined> {
-  if (!session) {
-    respond(403, { error: "Not allowed" });
-    return undefined;
-  }
-  const grants: RoleGrant[] = await Promise.resolve(
-    grantsSource?.(session.did) ?? [],
-  );
-  if (!hasRole(grants, { subject: session.did, role: "arrangor" })) {
-    respond(403, { error: "Not allowed" });
-    return undefined;
-  }
-  return session;
-}
-
-/** `undefined` → no image; `"invalid"` → malformed; a `BoardPostImage` → ok.
- *  Only shape-checks: the blob ref is whatever the PDS returned from a prior
- *  upload-image call, and the PDS will reject an invented one. */
-function parseImageField(raw: unknown): BoardPostImage | undefined | "invalid" {
-  if (raw === undefined || raw === null) return undefined;
-  if (typeof raw !== "object") return "invalid";
-  const { blob, alt } = raw as { blob?: unknown; alt?: unknown };
-  if (typeof alt !== "string" || alt.length === 0 || alt.length > 1000)
-    return "invalid";
-  if (blob === null || typeof blob !== "object") return "invalid";
-  return { blob: blob as BoardPostImage["blob"], alt };
-}
-
 export function createApp(
   options: {
     publicDir?: string;
@@ -114,12 +71,14 @@ export function createApp(
   const publicDir = resolve(options.publicDir ?? "dist/client");
   const auth = options.auth;
   const grantsSource = options.grantsSource;
-  const getInfoCards = createInfoCards();
   const serveBlob = options.pdsUrl
     ? createNodeAdapter(createBlobProxy({ pds: options.pdsUrl }))
     : undefined;
-  const boardPublisher = options.pdsUrl
-    ? createBoardPublisher(options.pdsUrl)
+  // Bind atproto-client to the PDS once; each request-handler restores the
+  // user's session via sessionFor and passes it to publishPost/deletePost/
+  // uploadBlob directly — no app-side wrapper needed.
+  const atproto = options.pdsUrl
+    ? createAtprotoClient({ url: options.pdsUrl })
     : undefined;
   // GET /api/me/grants: serves whatever `grantsSource` produces for the
   // signed-in user. The browser's useGrants() hook calls this. Mounted only
@@ -169,11 +128,16 @@ export function createApp(
         }
 
         if (url.pathname === "/api/announcements" && method === "POST") {
-          if (!auth || !boardPublisher) {
+          if (!auth || !atproto) {
             json(403, { error: "Not allowed" });
             return;
           }
-          const admin = await requireAdmin(session, grantsSource, json);
+          const admin = await requireRole(
+            session,
+            grantsSource,
+            "arrangor",
+            json,
+          );
           if (!admin) return;
           try {
             const body = await readJsonBody<{
@@ -185,20 +149,20 @@ export function createApp(
               json(400, { error: "Text must be 1..2000 characters" });
               return;
             }
-            const image = parseImageField(body.image);
+            const image = parsePostImage(body.image);
             if (image === "invalid") {
               json(400, { error: "Invalid image attachment" });
               return;
             }
-            const result = await boardPublisher.publishBoardPost(
-              auth,
-              admin.did,
+            const userSession = await sessionFor(auth, admin.did);
+            const { uri } = await publishPost(atproto, userSession, {
               text,
-              image,
-            );
-            json(201, result);
+              context: BOARD_CONTEXT,
+              ...(image ? { image } : {}),
+            });
+            json(201, { uri });
           } catch (err) {
-            console.error("publishBoardPost failed:", err);
+            console.error("publishPost failed:", err);
             json(502, { error: "Could not publish to the PDS" });
           }
           return;
@@ -208,50 +172,80 @@ export function createApp(
           url.pathname === "/api/announcements/upload-image" &&
           method === "POST"
         ) {
-          if (!auth || !boardPublisher) {
+          if (!auth || !atproto) {
             json(403, { error: "Not allowed" });
             return;
           }
-          const admin = await requireAdmin(session, grantsSource, json);
+          const admin = await requireRole(
+            session,
+            grantsSource,
+            "arrangor",
+            json,
+          );
           if (!admin) return;
           const mimeType = (req.headers["content-type"] ?? "")
             .split(";")[0]
             .trim()
             .toLowerCase();
-          if (!ALLOWED_IMAGE_MIME.has(mimeType)) {
-            json(415, { error: "Unsupported image type" });
-            return;
-          }
           let bytes: Buffer;
           try {
-            bytes = await readRawBody(req, MAX_IMAGE_BODY);
+            // Bound memory before uploadBlob gets the bytes — a malicious
+            // client could otherwise stream GBs before any check fires.
+            bytes = await readRawBody(req, MAX_IMAGE_BYTES);
           } catch {
             json(413, { error: "Image too large (max 2 MB)" });
             return;
           }
           try {
-            const blob = await boardPublisher.uploadBoardImage(
-              auth,
-              admin.did,
+            const userSession = await sessionFor(auth, admin.did);
+            const blob = await atproto.uploadBlob(
               bytes,
               mimeType,
+              userSession,
+              {
+                allowedMimeTypes: ALLOWED_IMAGE_MIME,
+                maxBytes: MAX_IMAGE_BYTES,
+              },
             );
             json(201, { blob });
           } catch (err) {
-            console.error("uploadBoardImage failed:", err);
+            // atproto-client already maps 415 (bad mime) and 413 (oversize)
+            // into .status; surface those directly rather than collapsing
+            // every failure to 502.
+            const status =
+              err &&
+              typeof err === "object" &&
+              "status" in err &&
+              typeof err.status === "number"
+                ? err.status
+                : 502;
+            if (status === 415) {
+              json(415, { error: "Unsupported image type" });
+              return;
+            }
+            if (status === 413) {
+              json(413, { error: "Image too large (max 2 MB)" });
+              return;
+            }
+            console.error("uploadBlob failed:", err);
             json(502, { error: "Could not upload to the PDS" });
           }
           return;
         }
 
         if (url.pathname === "/api/announcements" && method === "DELETE") {
-          if (!auth || !boardPublisher) {
+          if (!auth || !atproto) {
             json(403, { error: "Not allowed" });
             return;
           }
-          const admin = await requireAdmin(session, grantsSource, json);
+          const admin = await requireRole(
+            session,
+            grantsSource,
+            "arrangor",
+            json,
+          );
           if (!admin) return;
-          const parsed = parseAnnouncementUri(url.searchParams.get("uri"));
+          const parsed = parsePostUri(url.searchParams.get("uri"));
           if (!parsed) {
             json(400, { error: "Invalid or missing uri" });
             return;
@@ -263,10 +257,11 @@ export function createApp(
             return;
           }
           try {
-            await boardPublisher.deleteBoardPost(auth, admin.did, parsed.rkey);
+            const userSession = await sessionFor(auth, admin.did);
+            await deletePost(atproto, userSession, { rkey: parsed.rkey });
             json(200, { ok: true });
           } catch (err) {
-            console.error("deleteBoardPost failed:", err);
+            console.error("deletePost failed:", err);
             json(502, { error: "Could not delete from the PDS" });
           }
           return;
@@ -280,7 +275,14 @@ export function createApp(
       }
 
       if (url.pathname === "/api/pds") {
-        json(200, await pdsStatus(options.pdsUrl));
+        // atproto-client's pdsStatus is only invoked when configured; the
+        // "configured" wrapper is app-level (the UI distinguishes "no PDS"
+        // from "PDS down").
+        if (!options.pdsUrl) {
+          json(200, { configured: false, available: false });
+          return;
+        }
+        json(200, { configured: true, ...(await pdsStatus(options.pdsUrl)) });
         return;
       }
 
@@ -332,14 +334,17 @@ export function createApp(
           json(400, { error: "Unknown context" });
           return;
         }
+        if (!atproto || !options.announcementsRepo) {
+          json(200, []);
+          return;
+        }
         try {
           json(
             200,
-            await getInfoCards(
+            await listInfoCards(atproto, {
+              repo: options.announcementsRepo,
               context,
-              options.pdsUrl,
-              options.announcementsRepo,
-            ),
+            }),
           );
         } catch {
           json(502, { error: "Could not reach the PDS" });

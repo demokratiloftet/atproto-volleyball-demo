@@ -1,7 +1,7 @@
 // Dev entry: starts the API server next to Vite's dev server.
 // Vite handles the frontend; this handles API routes.
 import { createApp } from "./app.ts";
-import { buildAuth } from "./auth-config.ts";
+import { buildPilotAuth } from "./auth-config.ts";
 import { pilotGrantsSource } from "./user-roles.ts";
 
 const port = Number(process.env.API_PORT ?? 3000);
@@ -21,7 +21,7 @@ const server = createApp({
   announcementsRepo: process.env.ANNOUNCEMENTS_REPO,
   knowledgeRepos: parseRepos(process.env.KNOWLEDGE_REPOS),
   grantsSource: pilotGrantsSource(process.env.PILOT_USER_ROLES),
-  auth: buildAuth(),
+  auth: buildPilotAuth(),
 });
 
 server.listen(port, host, () =>
