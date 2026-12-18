@@ -92,9 +92,9 @@ export function Board() {
       )}
 
       {state.status === "loading" ? (
-        <Notice>Laster…</Notice>
+        <Notice kind="loading">Henter kunngjøringer…</Notice>
       ) : state.status === "error" ? (
-        <Notice>Kunne ikke hente kunngjøringer. Prøv igjen senere.</Notice>
+        <Notice kind="error">Kunne ikke hente kunngjøringer</Notice>
       ) : (
         <Posts items={state.data} isAdmin={isAdmin} onDeleted={refresh} />
       )}
@@ -243,7 +243,12 @@ function Posts({
   isAdmin: boolean;
   onDeleted: () => void;
 }) {
-  if (items.length === 0) return <Notice>Ingen kunngjøringer ennå.</Notice>;
+  if (items.length === 0)
+    return (
+      <Notice kind="empty">
+        Ingen kunngjøringer ennå. Beskjeder fra arrangøren dukker opp her.
+      </Notice>
+    );
 
   // Pinning is the organiser's choice, not ranking: the rest stays
   // chronological.

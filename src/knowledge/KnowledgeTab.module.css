@@ -12,22 +12,13 @@
   margin: 0;
 }
 
-.post {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: calc(var(--radius) * 1.25);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 0.4rem;
   font-size: 0.9rem;
   color: var(--muted);
-  padding: 1rem 1.25rem 0;
 }
 
 .author {
@@ -39,8 +30,22 @@
   color: var(--border);
 }
 
+/* Posts with an image: no lines between the blocks, and less padding next
+ * to the image than at the card's top and bottom edges. */
+.withImage {
+  --dsc-card-block-border-width: 0;
+}
+
+.top {
+  padding-bottom: 1rem;
+}
+
+.bottom {
+  padding-top: 1rem;
+}
+
 .figure {
-  margin: 0.9rem 0 0;
+  margin: 0;
 }
 
 .image {
@@ -48,13 +53,4 @@
   width: 100%;
   max-height: 20rem;
   object-fit: cover;
-  background: var(--surface);
-}
-
-.text {
-  margin: 0;
-  padding: 0.9rem 1.25rem 1.25rem;
-  font-size: 1.02rem;
-  line-height: 1.55;
-  color: var(--text);
 }

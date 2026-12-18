@@ -4,6 +4,7 @@
 // pilot PDS with a handle + password. Remove the fallback when Idrettens ID
 // is live in prod (LOFT-251).
 
+import { Avatar, Button, Input } from "@digdir/designsystemet-react";
 import { useCallback, useEffect, useState } from "react";
 import styles from "./UserMenu.module.css";
 
@@ -123,16 +124,18 @@ export function UserMenu() {
           <span className={styles.name}>Oppretter konto…</span>
           <span className={styles.detail}>via {state.provider}</span>
         </span>
-        <button
+        <Button
           type="button"
-          className={styles.login}
+          variant="secondary"
+          data-color="accent"
+          data-size="sm"
           onClick={() =>
             state.suggestedHandle && createAccount(state.suggestedHandle)
           }
           disabled={!state.suggestedHandle}
         >
           Fullfør
-        </button>
+        </Button>
         {error && <span role="alert">{error}</span>}
       </div>
     );
@@ -143,16 +146,22 @@ export function UserMenu() {
       <div className={styles.user}>
         {/* Placeholder avatar: last two chars of DID. Replaced with real
             initials once we fetch NIF profile data (LOFT-247). */}
-        <span className={styles.avatar} aria-hidden="true">
+        <Avatar aria-hidden data-size="sm" data-color="accent">
           {state.did.slice(-2).toUpperCase()}
-        </span>
+        </Avatar>
         <span className={styles.who}>
           <span className={styles.name}>Logget inn</span>
           <span className={styles.detail}>{state.did}</span>
         </span>
-        <button type="button" className={styles.login} onClick={logout}>
+        <Button
+          type="button"
+          variant="secondary"
+          data-color="accent"
+          data-size="sm"
+          onClick={logout}
+        >
           Logg ut
-        </button>
+        </Button>
       </div>
     );
   }
@@ -163,36 +172,42 @@ export function UserMenu() {
   // of seeing a silent empty header.
   if (!idrettensIdAvailable && !ALLOW_AT_LOGIN) {
     return (
-      <button
+      <Button
         type="button"
-        className={styles.login}
+        variant="secondary"
+        data-color="accent"
+        data-size="sm"
         disabled
         title="Idrettens ID er ikke konfigurert (NIF_OIDC_* env mangler)"
       >
         Logg inn
-      </button>
+      </Button>
     );
   }
 
   return (
     <>
       {idrettensIdAvailable && (
-        <button
+        <Button
           type="button"
-          className={styles.login}
+          variant="secondary"
+          data-color="accent"
+          data-size="sm"
           onClick={loginIdrettensId}
         >
           Logg inn med Idrettens ID
-        </button>
+        </Button>
       )}
       {ALLOW_AT_LOGIN && (
         <form
+          className={styles.devLogin}
           onSubmit={(e) => {
             e.preventDefault();
             void loginAt();
           }}
         >
-          <input
+          <Input
+            data-size="sm"
             type="text"
             value={atHandle}
             onChange={(e) => setAtHandle(e.target.value)}
@@ -200,9 +215,15 @@ export function UserMenu() {
             aria-label="AT Protocol handle"
             autoComplete="username"
           />
-          <button type="submit" className={styles.login} disabled={!atHandle}>
+          <Button
+            type="submit"
+            variant="secondary"
+            data-color="accent"
+            data-size="sm"
+            disabled={!atHandle}
+          >
             Dev-login
-          </button>
+          </Button>
         </form>
       )}
       {error && <span role="alert">{error}</span>}

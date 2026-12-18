@@ -99,6 +99,26 @@
     font-size: 1.35rem;
   }
 
+  /* Tighter tabs, and a fade at the right edge that shows the row scrolls
+   * when the tabs do not all fit. */
+  .tabList {
+    gap: 1.25rem;
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+      to right,
+      #000 calc(100% - 2.5rem),
+      transparent
+    );
+  }
+
+  .tabList li:last-child {
+    padding-right: 2rem;
+  }
+
+  .tab {
+    font-size: 0.95rem;
+  }
+
   .main {
     padding-top: 1.5rem;
   }
