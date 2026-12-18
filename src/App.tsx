@@ -17,16 +17,18 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 // The selected tab is kept in the URL (#tavle, #info), so a tab can be linked to.
-function tabFromHash(): TabId {
-  const hash = window.location.hash.slice(1);
-  return TABS.find((tab) => tab.id === hash)?.id ?? TABS[0].id;
+// What comes after a slash is the tab's own: #lag/<DID> is one of your teams.
+function placeFromHash(): { tab: TabId; detail?: string } {
+  const [id, detail] = window.location.hash.slice(1).split("/");
+  const tab = TABS.find((tab) => tab.id === id)?.id ?? TABS[0].id;
+  return { tab, detail };
 }
 
 export function App() {
-  const [tab, setTab] = useState<TabId>(tabFromHash);
+  const [{ tab, detail }, setPlace] = useState(placeFromHash);
 
   useEffect(() => {
-    const onHashChange = () => setTab(tabFromHash());
+    const onHashChange = () => setPlace(placeFromHash());
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
@@ -69,7 +71,7 @@ export function App() {
         {tab === "tavle" && <Board />}
         {tab === "kunnskap" && <KnowledgeTab />}
         {tab === "info" && <InfoTab />}
-        {tab === "lag" && <TeamPage />}
+        {tab === "lag" && <TeamPage chosen={detail} />}
       </main>
 
       <footer className={styles.footer}>

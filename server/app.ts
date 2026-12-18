@@ -129,7 +129,7 @@ export function createApp(
   const auth = options.auth;
   const grantsSource = options.grantsSource;
   const getInfoCards = createInfoCards();
-  const findTeam = options.groupHost
+  const findTeams = options.groupHost
     ? teamFinder(options.groupHost, options.plcUrl)
     : undefined;
   const boardAccess: BoardAccess = {
@@ -280,7 +280,7 @@ export function createApp(
 
         if (url.pathname === "/api/team/messages" && method === "POST") {
           const { status, body } = await postMessage(
-            findTeam,
+            findTeams,
             boardAccess,
             req,
           );
@@ -356,7 +356,12 @@ export function createApp(
 
       if (url.pathname === "/api/team") {
         try {
-          const body = await readTeam(findTeam, boardAccess, req);
+          const body = await readTeam(
+            findTeams,
+            boardAccess,
+            req,
+            url.searchParams.get("team"),
+          );
           if (body) json(200, body);
           else json(401, { error: "Authentication required" });
         } catch {
