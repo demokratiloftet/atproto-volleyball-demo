@@ -2,6 +2,7 @@
 // the PDS, through the server's /api/info and atproto-info's useInfoForContext,
 // which filters them by role and groups them into sections.
 
+import type { InfoCard } from "atproto-info";
 import { type LoadInfoCards, useInfoForContext } from "atproto-info/client";
 import { useSession } from "atproto-identity/client";
 import { roleLabel } from "../roles.ts";
@@ -28,6 +29,17 @@ const loadInfoCards: LoadInfoCards = async (context, signal) => {
   return data;
 };
 
+/**
+ * The text a card's "Kopier adresse" button copies. The cards have no address
+ * field, so a card with a "Kart" link is taken to be a place, and its
+ * description its address.
+ */
+function addressOf(card: InfoCard): string | undefined {
+  const { links, description } = card.value;
+  const isPlace = links?.some((link) => link.label === "Kart") ?? false;
+  return isPlace ? description : undefined;
+}
+
 export function InfoTab() {
   const session = useSession();
   const { sections, loading, error } = useInfoForContext(EVENT_CONTEXT, {
@@ -42,6 +54,7 @@ export function InfoTab() {
       loading={loading}
       error={error !== undefined}
       roleLabel={roleLabel}
+      addressOf={addressOf}
     />
   );
 }

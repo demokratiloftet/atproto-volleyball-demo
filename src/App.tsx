@@ -40,12 +40,6 @@ export function App() {
           <div>
             <p className={styles.eyebrow}>Norgesmesterskap</p>
             <h1 className={styles.title}>NM Regionlag Volleyball 2027</h1>
-            <p className={styles.meta}>
-              <time dateTime="2027-01-15">15.</time>–
-              <time dateTime="2027-01-17">17. januar 2027</time>
-              <span aria-hidden="true"> · </span>
-              Fjellhamarhallen, Lørenskog
-            </p>
           </div>
           <UserMenu />
         </div>
