@@ -27,11 +27,6 @@
   font-weight: 700;
 }
 
-.meta {
-  margin: 0.25rem 0 0;
-  color: var(--muted);
-}
-
 /* Tabs: stay at the top while scrolling, so another tab is always one tap
  * away, even far down a long page. */
 .tabs {
@@ -107,10 +102,6 @@
 
   .title {
     font-size: 1.2rem;
-  }
-
-  .meta {
-    font-size: 0.85rem;
   }
 
   /* Tighter tabs, and a fade at the right edge that shows the row scrolls
