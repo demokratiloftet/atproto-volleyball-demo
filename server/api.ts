@@ -34,6 +34,45 @@ export type UploadImageResponse = { blob: PostImage["blob"] };
 export type InfoResponse = InfoCard[];
 
 /**
+ * `GET /api/team`: the team group, as much of it as the signed-in user may
+ * see. Answers 401 to anyone not signed in.
+ */
+export type TeamResponse =
+  /** No group is configured. */
+  | { status: "none" }
+  | { status: "not-member" }
+  /** `name` is `null` when the group has no profile. */
+  | {
+      status: "member";
+      name: string | null;
+      members: {
+        did: string;
+        handle?: string;
+        roles: string[];
+        confirmed: boolean;
+      }[];
+      /** `null` when the team has no board, or it couldn't be read. */
+      board: {
+        /** Whether the signed-in user may post. */
+        canPost: boolean;
+        /** Newest first. `author` is a handle, or else a DID. */
+        messages: {
+          uri: string;
+          author: string;
+          text: string;
+          important: boolean;
+          createdAt: string;
+        }[];
+      } | null;
+    };
+
+/**
+ * `POST /api/team/messages`: posts to the team as the signed-in user. Answers
+ * 201, or 403 to someone who may not post.
+ */
+export type PostMessageRequest = { text: string; important?: boolean };
+
+/**
  * `GET /api/knowledge-base`: posts newest first and author profiles for
  * display-name resolution. Image blobs are fetched through `/api/blob` so
  * the browser never needs direct access to the PDS.

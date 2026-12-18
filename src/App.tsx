@@ -3,6 +3,7 @@ import { Board } from "./board/Board.tsx";
 import { InfoTab } from "./info/InfoTab.tsx";
 import { KnowledgeTab } from "./knowledge/KnowledgeTab.tsx";
 import { PdsStatus } from "./PdsStatus.tsx";
+import { TeamPage } from "./team/TeamPage.tsx";
 import { UserMenu } from "./user/UserMenu.tsx";
 import styles from "./App.module.css";
 
@@ -10,6 +11,7 @@ const TABS = [
   { id: "tavle", label: "Oppslagstavle" },
   { id: "info", label: "Praktisk info" },
   { id: "kunnskap", label: "Kunnskapsbasen" },
+  { id: "lag", label: "Mitt lag" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -67,6 +69,7 @@ export function App() {
         {tab === "tavle" && <Board />}
         {tab === "kunnskap" && <KnowledgeTab />}
         {tab === "info" && <InfoTab />}
+        {tab === "lag" && <TeamPage />}
       </main>
 
       <footer className={styles.footer}>

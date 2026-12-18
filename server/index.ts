@@ -20,6 +20,12 @@ const server = createApp({
   pdsUrl: process.env.PDS_URL,
   revision: process.env.APP_REVISION,
   announcementsRepo: process.env.ANNOUNCEMENTS_REPO,
+  group: {
+    group: process.env.GROUP,
+    plcUrl: process.env.GROUP_PLC_URL,
+    handleResolver: process.env.GROUP_HANDLE_RESOLVER,
+    loopbackHost: process.env.GROUP_LOOPBACK_HOST,
+  },
   knowledgeRepos: parseRepos(process.env.KNOWLEDGE_REPOS),
   grantsSource: pilotGrantsSource(process.env.PILOT_USER_ROLES),
   auth: buildAuth(),

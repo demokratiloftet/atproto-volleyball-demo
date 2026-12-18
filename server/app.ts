@@ -1,13 +1,18 @@
 import { createServer, type IncomingMessage } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
-import type { AuthContext, GrantsSource } from "atproto-identity";
+import {
+  type AuthContext,
+  type GrantsSource,
+  publicFetch,
+} from "atproto-identity";
 import { handleAuthRequest } from "atproto-identity/server";
 import { hasRole, type RoleGrant } from "atproto-roles-client";
 import { pdsStatus } from "./pds.ts";
 import { listAnnouncements } from "./routes/announcements.ts";
 import { listKnowledge } from "./routes/knowledge.ts";
 import { createInfoCards } from "./routes/info.ts";
+import { type BoardAccess, postMessage, readTeam } from "./routes/team.ts";
 import { createBlobProxy } from "atproto-blob-proxy";
 import { createNodeAdapter } from "atproto-blob-proxy/node";
 import {
@@ -18,6 +23,12 @@ import {
   type BoardPostImage,
 } from "./routes/publish.ts";
 import { EVENT_CONTEXT } from "./event.ts";
+import {
+  type GroupConfig,
+  createGroup,
+  postToBoard,
+  readBoard,
+} from "atproto-groups";
 
 const MAX_POST_BODY = 4 * 1024;
 // Lexicon caps blob at 2 MB; cap the request body at the same size so we
@@ -107,6 +118,7 @@ export function createApp(
     revision?: string;
     pdsUrl?: string;
     announcementsRepo?: string;
+    group?: GroupConfig;
     knowledgeRepos?: readonly string[];
     /** Produces a user's role grants. Served to the client via /auth/me
      *  (by atproto-identity) and used server-side for admin checks. */
@@ -118,6 +130,13 @@ export function createApp(
   const auth = options.auth;
   const grantsSource = options.grantsSource;
   const getInfoCards = createInfoCards();
+  const team = createGroup(options.group ?? {}, publicFetch);
+  const boardAccess: BoardAccess = {
+    viewer: (req) => auth?.service.current(req)?.did,
+    account: (did) => auth!.atproto.client.restore(did),
+    read: readBoard,
+    post: postToBoard,
+  };
   const serveBlob = options.pdsUrl
     ? createNodeAdapter(createBlobProxy({ pds: options.pdsUrl }))
     : undefined;
@@ -257,6 +276,12 @@ export function createApp(
           }
           return;
         }
+
+        if (url.pathname === "/api/team/messages" && method === "POST") {
+          const { status, body } = await postMessage(team, boardAccess, req);
+          json(status, body);
+          return;
+        }
       }
 
       if (method !== "GET" && method !== "HEAD") {
@@ -320,6 +345,17 @@ export function createApp(
           );
         } catch {
           json(502, { error: "Could not reach the PDS" });
+        }
+        return;
+      }
+
+      if (url.pathname === "/api/team") {
+        try {
+          const body = await readTeam(team, boardAccess, req);
+          if (body) json(200, body);
+          else json(401, { error: "Authentication required" });
+        } catch {
+          json(502, { error: "Could not reach the group" });
         }
         return;
       }
