@@ -34,11 +34,11 @@ export type UploadImageResponse = { blob: PostImage["blob"] };
 export type InfoResponse = InfoCard[];
 
 /**
- * `GET /api/team`: the team group, as much of it as the signed-in user may
+ * `GET /api/team`: the signed-in user's team group, as much of it as they may
  * see. Answers 401 to anyone not signed in.
  */
 export type TeamResponse =
-  /** No group is configured. */
+  /** No group host is configured. */
   | { status: "none" }
   | { status: "not-member" }
   /** `name` is `null` when the group has no profile. */

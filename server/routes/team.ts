@@ -1,5 +1,5 @@
-// The team group and its messages, for /api/team. Only members of the group
-// get to see it, and only those its board lets post do.
+// The team group of whoever is signed in, and its messages, for /api/team. Only
+// members of the group get to see it, and only those its board lets post do.
 
 import type { IncomingMessage } from "node:http";
 import type { TeamResponse } from "../api.ts";
@@ -8,10 +8,40 @@ import {
   type Group,
   type postToBoard,
   type readBoard,
+  createGroup,
+  groupsOf,
   isMessageText,
 } from "atproto-groups";
+import { publicFetch } from "atproto-identity";
 
-type Team = Pick<Group, "configured" | "read" | "locate">;
+type Team = Pick<Group, "read" | "locate">;
+
+/** Finds the team of whoever `account` is signed in as, if they are on one. */
+export type FindTeam = (account: Account) => Promise<Team | undefined>;
+
+/**
+ * Finds teams among the groups on the group host at `host`. `plcUrl` is the
+ * PLC directory their DIDs are in. Someone on several teams gets the first the
+ * host lists.
+ */
+export function teamFinder(
+  host: string,
+  plcUrl?: string,
+  list: typeof groupsOf = groupsOf,
+): FindTeam {
+  // Kept, because each remembers the DID documents it has looked up.
+  const teams = new Map<string, Team>();
+  return async (account) => {
+    const [first] = await list(host, account);
+    if (!first) return undefined;
+    let team = teams.get(first.did);
+    if (!team) {
+      team = createGroup({ group: first.did, plcUrl }, publicFetch);
+      teams.set(first.did, team);
+    }
+    return team;
+  };
+}
 
 /** Who is asking, and how to reach the team as them. */
 export type BoardAccess = {
@@ -24,43 +54,39 @@ export type BoardAccess = {
 };
 
 /**
- * What whoever is signed in may see of the team. `undefined` when nobody is,
- * and there is a team to ask about.
+ * What whoever is signed in may see of their team. `undefined` when nobody is,
+ * and there are teams to ask about: without a group host, `findTeam` is
+ * `undefined`.
  */
 export async function readTeam(
-  team: Team,
+  findTeam: FindTeam | undefined,
   access: BoardAccess,
   req: IncomingMessage,
 ): Promise<TeamResponse | undefined> {
-  if (!team.configured) return { status: "none" };
+  if (!findTeam) return { status: "none" };
   const viewer = access.viewer(req);
   if (viewer === undefined) return undefined;
   const account = await access.account(viewer);
-  const group = await team.read(viewer, account);
-  switch (group?.status) {
-    case undefined:
-      return { status: "none" };
-    case "not-member":
-      return { status: "not-member" };
-    case "member": {
-      const board = await boardFor(team, access, account);
-      const handles = new Map(group.members.map((m) => [m.did, m.handle]));
-      return {
-        status: "member",
-        name: group.name ?? null,
-        members: group.members,
-        board: board
-          ? {
-              canPost: canPost(group.viewerRoles, board.writerRoles),
-              messages: board.messages.map((message) => ({
-                ...message,
-                author: handles.get(message.author) ?? message.author,
-              })),
-            }
-          : null,
-      };
-    }
-  }
+  const team = await findTeam(account);
+  const group = await team?.read(viewer, account);
+  if (!team || group?.status !== "member") return { status: "not-member" };
+
+  const board = await boardFor(team, access, account);
+  const handles = new Map(group.members.map((m) => [m.did, m.handle]));
+  return {
+    status: "member",
+    name: group.name ?? null,
+    members: group.members,
+    board: board
+      ? {
+          canPost: canPost(group.viewerRoles, board.writerRoles),
+          messages: board.messages.map((message) => ({
+            ...message,
+            author: handles.get(message.author) ?? message.author,
+          })),
+        }
+      : null,
+  };
 }
 
 const canPost = (held: string[], writers: string[]) =>
@@ -94,9 +120,9 @@ async function readBody(req: IncomingMessage): Promise<unknown> {
   }
 }
 
-/** Posts a message to the team as whoever is signed in. */
+/** Posts a message to the team of whoever is signed in, as them. */
 export async function postMessage(
-  team: Team,
+  findTeam: FindTeam | undefined,
   access: BoardAccess,
   req: IncomingMessage,
 ): Promise<{ status: number; body: object }> {
@@ -116,8 +142,11 @@ export async function postMessage(
 
   try {
     const account = await access.account(viewer);
-    const group = await team.read(viewer, account);
-    if (group?.status !== "member") return refuse(403, "Not a member");
+    const team = await findTeam?.(account);
+    const group = await team?.read(viewer, account);
+    if (!team || group?.status !== "member") {
+      return refuse(403, "Not a member");
+    }
     const where = await team.locate();
     const board = await access.read(where, account);
     if (!board || !canPost(group.viewerRoles, board.writerRoles)) {

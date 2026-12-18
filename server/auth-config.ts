@@ -38,11 +38,11 @@ export function buildAuth(): AuthContext | undefined {
     // the community norm (Bluesky, statusphere, smoke-signal) while
     // fine-grained `repo:<nsid>?action=*` scopes mature. Authorization for
     // who gets to write what happens server-side via role checks.
-    // `transition:generic` covers no spaces, so with a team group configured
+    // `transition:generic` covers no spaces, so with a group host configured
     // we also ask to read the team and its board, and to post there.
     scope: [
       "atproto transition:generic",
-      ...(process.env.GROUP ? [GROUP_SCOPE, BOARD_SCOPE] : []),
+      ...(process.env.GROUP_HOST ? [GROUP_SCOPE, BOARD_SCOPE] : []),
     ].join(" "),
     pdsUrl,
     plcUrl: process.env.PLC_URL,

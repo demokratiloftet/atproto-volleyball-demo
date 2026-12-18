@@ -1,18 +1,19 @@
 import { createServer, type IncomingMessage } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
-import {
-  type AuthContext,
-  type GrantsSource,
-  publicFetch,
-} from "atproto-identity";
+import type { AuthContext, GrantsSource } from "atproto-identity";
 import { handleAuthRequest } from "atproto-identity/server";
 import { hasRole, type RoleGrant } from "atproto-roles-client";
 import { pdsStatus } from "./pds.ts";
 import { listAnnouncements } from "./routes/announcements.ts";
 import { listKnowledge } from "./routes/knowledge.ts";
 import { createInfoCards } from "./routes/info.ts";
-import { type BoardAccess, postMessage, readTeam } from "./routes/team.ts";
+import {
+  type BoardAccess,
+  postMessage,
+  readTeam,
+  teamFinder,
+} from "./routes/team.ts";
 import { createBlobProxy } from "atproto-blob-proxy";
 import { createNodeAdapter } from "atproto-blob-proxy/node";
 import {
@@ -23,12 +24,7 @@ import {
   type BoardPostImage,
 } from "./routes/publish.ts";
 import { EVENT_CONTEXT } from "./event.ts";
-import {
-  type GroupConfig,
-  createGroup,
-  postToBoard,
-  readBoard,
-} from "atproto-groups";
+import { postToBoard, readBoard } from "atproto-groups";
 
 const MAX_POST_BODY = 4 * 1024;
 // Lexicon caps blob at 2 MB; cap the request body at the same size so we
@@ -118,7 +114,10 @@ export function createApp(
     revision?: string;
     pdsUrl?: string;
     announcementsRepo?: string;
-    group?: GroupConfig;
+    /** The group host that teams are on. Without it, there are no teams. */
+    groupHost?: string;
+    /** The PLC directory teams' DIDs are in. Defaults to plc.directory. */
+    plcUrl?: string;
     knowledgeRepos?: readonly string[];
     /** Produces a user's role grants. Served to the client via /auth/me
      *  (by atproto-identity) and used server-side for admin checks. */
@@ -130,7 +129,9 @@ export function createApp(
   const auth = options.auth;
   const grantsSource = options.grantsSource;
   const getInfoCards = createInfoCards();
-  const team = createGroup(options.group ?? {}, publicFetch);
+  const findTeam = options.groupHost
+    ? teamFinder(options.groupHost, options.plcUrl)
+    : undefined;
   const boardAccess: BoardAccess = {
     viewer: (req) => auth?.service.current(req)?.did,
     account: (did) => auth!.atproto.client.restore(did),
@@ -278,7 +279,11 @@ export function createApp(
         }
 
         if (url.pathname === "/api/team/messages" && method === "POST") {
-          const { status, body } = await postMessage(team, boardAccess, req);
+          const { status, body } = await postMessage(
+            findTeam,
+            boardAccess,
+            req,
+          );
           json(status, body);
           return;
         }
@@ -351,7 +356,7 @@ export function createApp(
 
       if (url.pathname === "/api/team") {
         try {
-          const body = await readTeam(team, boardAccess, req);
+          const body = await readTeam(findTeam, boardAccess, req);
           if (body) json(200, body);
           else json(401, { error: "Authentication required" });
         } catch {
