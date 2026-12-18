@@ -8,6 +8,7 @@
 // starts when NIF_OIDC_* is unset.
 
 import { buildAuth, createPdsProvisioner } from "atproto-identity";
+import { BOARD_SCOPE, GROUP_SCOPE } from "atproto-groups";
 
 export function buildPilotAuth() {
   const issuer = process.env.NIF_OIDC_ISSUER;
@@ -21,7 +22,12 @@ export function buildPilotAuth() {
     // the community norm (Bluesky, statusphere, smoke-signal) while
     // fine-grained `repo:<nsid>?action=*` scopes mature. Authorization for
     // who gets to write what happens server-side via role checks.
-    scope: "atproto transition:generic",
+    // `transition:generic` covers no spaces, so with a group host configured
+    // we also ask to read the team and its board, and to post there.
+    scope: [
+      "atproto transition:generic",
+      ...(process.env.GROUP_HOST ? [GROUP_SCOPE, BOARD_SCOPE] : []),
+    ].join(" "),
     providers: nifConfigured
       ? [
           {

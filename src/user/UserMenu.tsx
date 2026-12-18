@@ -111,7 +111,8 @@ export function UserMenu() {
 
   const logout = async () => {
     await fetch("/auth/logout", { method: "POST" });
-    await refresh();
+    // Leaves nothing on the page that only the signed-in user may see.
+    window.location.reload();
   };
 
   if (state.kind === "loading" || state.kind === "disabled") return null;

@@ -102,10 +102,33 @@ export function Tag({
   );
 }
 
-/** "Kun for …", for content with an `audience`. Nothing if it is for everyone. */
-export function AudienceTag({ audience }: { audience?: readonly string[] }) {
-  if (audience === undefined || audience.length === 0) return null;
-  return <Tag>Kun for {audience.map(roleLabel).join(", ").toLowerCase()}</Tag>;
+/**
+ * Who content with an `audience` is for, from the viewer's side: "For deg som
+ * spiller" when the viewer has one of the roles, so it does not read as a
+ * restriction, and "Bare for …" otherwise. Nothing if it is for everyone.
+ */
+export function audienceText(
+  audience: readonly string[] | undefined,
+  viewerRole: string | undefined,
+  label: (role: string) => string = roleLabel,
+): string | undefined {
+  if (audience === undefined || audience.length === 0) return undefined;
+  if (viewerRole !== undefined && audience.includes(viewerRole)) {
+    return `For deg som ${label(viewerRole).toLowerCase()}`;
+  }
+  return `Bare for ${audience.map(label).join(", ").toLowerCase()}`;
+}
+
+/** A tag with `audienceText`. Nothing if the content is for everyone. */
+export function AudienceTag({
+  audience,
+  viewerRole,
+}: {
+  audience?: readonly string[];
+  viewerRole?: string;
+}) {
+  const text = audienceText(audience, viewerRole);
+  return text === undefined ? null : <Tag>{text}</Tag>;
 }
 
 /** Marks a part of the app that is shown but not built yet. */
@@ -118,22 +141,43 @@ export function ComingSoon({ children }: { children: ReactNode }) {
 }
 
 const relative = new Intl.RelativeTimeFormat("nb-NO", { numeric: "auto" });
+const clock = new Intl.DateTimeFormat("nb-NO", {
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const weekday = new Intl.DateTimeFormat("nb-NO", { weekday: "short" });
 const absolute = new Intl.DateTimeFormat("nb-NO", {
   dateStyle: "medium",
   timeStyle: "short",
 });
 
-/** A time, as "for 13 minutter siden" within a day and as a date after that. */
+/** Whole calendar days from `date` to `now`, in local time: 0 is today. */
+function daysAgo(date: Date, now: Date): number {
+  const start = (d: Date) =>
+    new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  return Math.round((start(now) - start(date)) / 86_400_000);
+}
+
+/**
+ * A time as people at the event read it: "for 13 minutter siden" within the
+ * hour, then the clock time with the day ("i dag 09:12", "i går 09:12",
+ * "fre. 09:12"), and a full date after a week.
+ */
 export function TimeAgo({ iso }: { iso: string }) {
   const date = new Date(iso);
-  const minutes = Math.round((date.getTime() - Date.now()) / 60_000);
-  const hours = Math.round(minutes / 60);
+  const now = new Date();
+  const minutes = Math.round((date.getTime() - now.getTime()) / 60_000);
+  const days = daysAgo(date, now);
   const text =
-    minutes > -60
+    minutes > -60 && minutes <= 0
       ? relative.format(minutes, "minute")
-      : hours > -24
-        ? relative.format(hours, "hour")
-        : absolute.format(date);
+      : days === 0
+        ? `i dag ${clock.format(date)}`
+        : days === 1
+          ? `i går ${clock.format(date)}`
+          : days > 1 && days < 7
+            ? `${weekday.format(date)} ${clock.format(date)}`
+            : absolute.format(date);
   return (
     <time dateTime={iso} title={absolute.format(date)}>
       {text}

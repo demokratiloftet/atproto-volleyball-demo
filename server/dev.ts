@@ -20,6 +20,8 @@ const server = createApp({
   pdsUrl: process.env.PDS_URL,
   announcementsRepo: process.env.ANNOUNCEMENTS_REPO,
   knowledgeRepos: parseRepos(process.env.KNOWLEDGE_REPOS),
+  groupHost: process.env.GROUP_HOST,
+  plcUrl: process.env.PLC_URL,
   grantsSource: pilotGrantsSource(process.env.PILOT_USER_ROLES),
   auth: buildPilotAuth(),
 });

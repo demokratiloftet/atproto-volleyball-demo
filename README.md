@@ -24,13 +24,15 @@ The dev container has no Docker, so run [`atproto-sandbox`](../atproto-sandbox) 
 
 ```sh
 cd atproto-sandbox
-docker compose up -d --wait
+pnpm run up
 curl http://127.0.0.1:2583/xrpc/_health
 ```
 
 It creates the fixture accounts `alice.test`, `bob.test` and `carol.test` (password
-`local-sandbox-only`). This app uses `alice.test` as the organiser. All data is discarded
-when the sandbox restarts.
+`local-sandbox-only`). This app uses `alice.test` as the organiser. The sandbox also runs a
+group host and makes the team "Mitt lag" shows: `riders.groups.test`, run by `alice.test`
+(who may post), with `bob.test` as a member (who reads) and `carol.test` outside it. All data
+is discarded when the sandbox restarts.
 
 ### 2. Configure
 
@@ -39,20 +41,31 @@ cp .env.example .env
 ```
 
 ```dotenv
-# From the dev container, the host is host.docker.internal, not 127.0.0.1.
-PDS_URL=http://host.docker.internal:2583
+# The sandbox's PDS and PLC. pnpm dev and pnpm seed forward the sandbox's localhost ports
+# from the dev container to the host (scripts/ensure-sandbox-forwarders.sh).
+PDS_URL=http://localhost:2583
+PLC_URL=http://localhost:2582
 
 # Repo that holds Oppslagstavle posts (context: "board").
 ANNOUNCEMENTS_REPO=alice.test
 
-# Repo that holds Kunnskapsbasen posts (context: "knowledge-base").
-# Optional; leave unset to disable the knowledge-base read against real data.
-KNOWLEDGE_REPO=rolemodels.test
+# Repos that hold Kunnskapsbasen posts (context: "knowledge-base"), comma-separated.
+KNOWLEDGE_REPOS=alice.test
 
 # For pnpm seed: the account that plays the organiser. The fixture password is in the
 # atproto-sandbox README.
 PDS_IDENTIFIER=alice.test
 PDS_APP_PASSWORD=
+
+# Login: the dev server's address, and the "Dev-login" form for sandbox accounts.
+APP_ORIGIN=http://127.0.0.1:5173
+VITE_ALLOW_AT_LOGIN=true
+
+# Mitt lag: the sandbox's group host. Each player sees the team they are on there.
+GROUP_HOST=http://localhost:2600
+
+# For pnpm seed: the team to make a message board in.
+GROUP=riders.groups.test
 ```
 
 ### Example info cards in the PDS
@@ -62,10 +75,12 @@ pnpm seed
 ```
 
 Writes the example info cards (`scripts/fixtures/infoCards.ts`) to the local PDS as the organiser, for
-the context `nm-regionlag-volleyball-2027`. It only runs against a local PDS (`localhost`,
+the context `nm-regionlag-volleyball-2027`. With `GROUP` set, it also makes the team's message
+board in the group, where members read and admins post (`scripts/team-board.ts`). It only runs against a local PDS (`localhost`,
 `127.0.0.1` or `host.docker.internal`), so made-up content cannot reach a real one. Each card has
 a fixed record key from its title, so running it again updates the cards instead of adding more.
-atproto-sandbox loses its records when it restarts: run `pnpm seed` again afterwards.
+atproto-sandbox loses its records when it restarts, and its `pnpm run up` makes the team again.
+Run `pnpm seed` here again afterwards, and log in again.
 
 ### 3. Run
 
@@ -74,7 +89,8 @@ pnpm install
 pnpm dev          # API on :3000 and UI on :5173 (concurrently)
 ```
 
-Open http://localhost:5173.
+Open http://127.0.0.1:5173 and log in with "Dev-login" as `alice.test` or `bob.test`, using
+the fixture password on the PDS's own page.
 
 ## Project layout
 
@@ -92,6 +108,7 @@ src/
   board/      Oppslagstavle: announcements from the organiser (atproto-posts, server fetch)
   knowledge/  Kunnskapsbasen: feed of content from role models (atproto-posts, resolveProfiles)
   info/       Praktisk info: info cards from the PDS, through atproto-info
+  team/       Mitt lag: the user's team group, its members and messages (Atmosphere Groups)
   user/       Who is logged in, in the header
   roles.ts    The roles a user can have; used by audience tags and info-card filtering
   ui/         Small building blocks shared by the tabs
@@ -99,6 +116,7 @@ src/
               next to each component.
 scripts/
   seed.ts     Writes example info cards and posts to a local PDS (pnpm seed)
+  team-board.ts  Makes the team's message board in the group, as part of pnpm seed
   fixtures/   The example content seed.ts writes
 docs/         Deployment notes (inherited from atproto-starter)
 ```

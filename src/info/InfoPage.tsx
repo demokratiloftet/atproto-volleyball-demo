@@ -3,6 +3,7 @@
 // and grouped.
 
 import { Button, Card, Heading, Paragraph } from "@digdir/designsystemet-react";
+import { useState } from "react";
 import type { InfoCard as InfoCardData, InfoSection } from "atproto-info";
 import { Notice, PageHeader, Tag } from "../ui/Page.tsx";
 import styles from "./InfoPage.module.css";
@@ -13,6 +14,8 @@ type Props = {
   error?: boolean;
   /** Turns a role name from a card's `audience` into a label for the role tag. */
   roleLabel?: (role: string) => string;
+  /** The address a card's "Kopier adresse" button copies, if it has one. */
+  addressOf?: (card: InfoCardData) => string | undefined;
 };
 
 export function InfoPage({
@@ -20,6 +23,7 @@ export function InfoPage({
   loading = false,
   error = false,
   roleLabel = (role) => role,
+  addressOf = () => undefined,
 }: Props) {
   return (
     <section>
@@ -42,7 +46,12 @@ export function InfoPage({
             </Heading>
             <div className={styles.grid}>
               {cards.map((card) => (
-                <InfoCard key={card.uri} card={card} roleLabel={roleLabel} />
+                <InfoCard
+                  key={card.uri}
+                  card={card}
+                  roleLabel={roleLabel}
+                  address={addressOf(card)}
+                />
               ))}
             </div>
           </section>
@@ -55,9 +64,11 @@ export function InfoPage({
 function InfoCard({
   card: { value },
   roleLabel,
+  address,
 }: {
   card: InfoCardData;
   roleLabel: (role: string) => string;
+  address: string | undefined;
 }) {
   const { title, description, facts, links, audience } = value;
   return (
@@ -89,9 +100,10 @@ function InfoCard({
           </dl>
         )}
 
-        {links !== undefined && links.length > 0 && (
+        {((links !== undefined && links.length > 0) ||
+          address !== undefined) && (
           <div className={styles.links}>
-            {links.map(({ label, url }, i) => (
+            {(links ?? []).map(({ label, url }, i) => (
               <Button
                 key={i}
                 asChild
@@ -105,9 +117,40 @@ function InfoCard({
                 </a>
               </Button>
             ))}
+            {address !== undefined && <CopyButton text={address} />}
           </div>
         )}
       </article>
     </Card>
+  );
+}
+
+/** Copies `text`, for pasting an address into a taxi or maps app. */
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // No clipboard access (an old browser, or not https): the address is
+      // still on the card to copy by hand.
+    }
+  };
+  return (
+    <>
+      <Button
+        variant="secondary"
+        data-color="accent"
+        data-size="sm"
+        onClick={copy}
+      >
+        {copied ? "Kopiert" : "Kopier adresse"}
+      </Button>
+      <span className="visually-hidden" aria-live="polite">
+        {copied ? "Adressen er kopiert" : ""}
+      </span>
+    </>
   );
 }

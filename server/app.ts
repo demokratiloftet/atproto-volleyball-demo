@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
-import type { AuthContext } from "atproto-identity";
+import { type AuthContext, publicFetch } from "atproto-identity";
 import { handleAuthRequest } from "atproto-identity/server";
 import {
   createGrantsHandler,
@@ -10,6 +10,12 @@ import {
 } from "atproto-roles/server";
 import { listAnnouncements } from "./routes/announcements.ts";
 import { listKnowledge } from "./routes/knowledge.ts";
+import {
+  type BoardAccess,
+  postMessage,
+  readTeam,
+  teamFinder,
+} from "./routes/team.ts";
 import { createBlobProxy } from "atproto-blob-proxy";
 import { createNodeAdapter } from "atproto-blob-proxy/node";
 import { createAtprotoClient, pdsStatus } from "atproto-client";
@@ -19,6 +25,7 @@ import { publishPost, deletePost } from "atproto-posts/server";
 import { sessionFor } from "atproto-identity";
 import { BOARD_CONTEXT } from "./routes/announcements.ts";
 import { EVENT_CONTEXT } from "./event.ts";
+import { createGroupHost, postToBoard, readBoard } from "atproto-groups";
 
 const MAX_POST_BODY = 4 * 1024;
 // Lexicon caps blob at 2 MB.
@@ -60,6 +67,10 @@ export function createApp(
     revision?: string;
     pdsUrl?: string;
     announcementsRepo?: string;
+    /** The group host that teams are on. Without it, there are no teams. */
+    groupHost?: string;
+    /** The PLC directory teams' DIDs are in. Defaults to plc.directory. */
+    plcUrl?: string;
     knowledgeRepos?: readonly string[];
     /** Produces a user's role grants. Served to the browser via
      *  `/api/me/grants` (by atproto-roles' createGrantsHandler) and used
@@ -71,6 +82,20 @@ export function createApp(
   const publicDir = resolve(options.publicDir ?? "dist/client");
   const auth = options.auth;
   const grantsSource = options.grantsSource;
+  const findTeams = options.groupHost
+    ? teamFinder(
+        createGroupHost(
+          { url: options.groupHost, plcUrl: options.plcUrl },
+          publicFetch,
+        ),
+      )
+    : undefined;
+  const boardAccess: BoardAccess = {
+    viewer: (req) => auth?.service.current(req)?.did,
+    account: (did) => auth!.atproto.client.restore(did),
+    read: readBoard,
+    post: postToBoard,
+  };
   const serveBlob = options.pdsUrl
     ? createNodeAdapter(createBlobProxy({ pds: options.pdsUrl }))
     : undefined;
@@ -266,6 +291,16 @@ export function createApp(
           }
           return;
         }
+
+        if (url.pathname === "/api/team/messages" && method === "POST") {
+          const { status, body } = await postMessage(
+            findTeams,
+            boardAccess,
+            req,
+          );
+          json(status, body);
+          return;
+        }
       }
 
       if (method !== "GET" && method !== "HEAD") {
@@ -348,6 +383,22 @@ export function createApp(
           );
         } catch {
           json(502, { error: "Could not reach the PDS" });
+        }
+        return;
+      }
+
+      if (url.pathname === "/api/team") {
+        try {
+          const body = await readTeam(
+            findTeams,
+            boardAccess,
+            req,
+            url.searchParams.get("team"),
+          );
+          if (body) json(200, body);
+          else json(401, { error: "Authentication required" });
+        } catch {
+          json(502, { error: "Could not reach the group" });
         }
         return;
       }
