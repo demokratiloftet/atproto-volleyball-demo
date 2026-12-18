@@ -2,8 +2,9 @@
 // gets them from atproto-info's `useInfoForContext`, already filtered by role
 // and grouped.
 
-import type { InfoCard as Card, InfoSection } from "atproto-info";
-import { Notice, PageHeader } from "../ui/Page.tsx";
+import { Button, Card, Heading, Paragraph } from "@digdir/designsystemet-react";
+import type { InfoCard as InfoCardData, InfoSection } from "atproto-info";
+import { Notice, PageHeader, Tag } from "../ui/Page.tsx";
 import styles from "./InfoPage.module.css";
 
 type Props = {
@@ -28,17 +29,17 @@ export function InfoPage({
       />
 
       {loading ? (
-        <Notice>Laster…</Notice>
+        <Notice kind="loading">Henter praktisk informasjon…</Notice>
       ) : error ? (
-        <Notice>
-          Kunne ikke hente praktisk informasjon. Prøv igjen senere.
-        </Notice>
+        <Notice kind="error">Kunne ikke hente praktisk informasjon</Notice>
       ) : sections.length === 0 ? (
-        <Notice>Ingen praktisk informasjon ennå.</Notice>
+        <Notice kind="empty">Ingen praktisk informasjon ennå.</Notice>
       ) : (
         sections.map(({ section, cards }) => (
           <section key={section} className={styles.group}>
-            <h3 className={styles.groupHead}>{section}</h3>
+            <Heading level={3} data-size="xs" className={styles.groupHead}>
+              {section}
+            </Heading>
             <div className={styles.grid}>
               {cards.map((card) => (
                 <InfoCard key={card.uri} card={card} roleLabel={roleLabel} />
@@ -55,52 +56,58 @@ function InfoCard({
   card: { value },
   roleLabel,
 }: {
-  card: Card;
+  card: InfoCardData;
   roleLabel: (role: string) => string;
 }) {
   const { title, description, facts, links, audience } = value;
   return (
-    <article className={styles.card}>
-      <div className={styles.cardHead}>
-        <h4 className={styles.cardTitle}>{title}</h4>
-        {audience !== undefined && audience.length > 0 && (
-          <span className={styles.roleTag}>
-            Kun for {audience.map(roleLabel).join(", ").toLowerCase()}
-          </span>
-        )}
-      </div>
-
-      {description !== undefined && (
-        <p className={styles.lede}>{description}</p>
-      )}
-
-      {facts !== undefined && facts.length > 0 && (
-        <dl className={styles.facts}>
-          {facts.map(({ label, value }, i) => (
-            <div key={i} className={styles.fact}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-
-      {links !== undefined && links.length > 0 && (
-        <div className={styles.links}>
-          {links.map(({ label, url }, i) => (
-            <a
-              key={i}
-              href={url}
-              className={styles.link}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {label}
-              <span className="visually-hidden"> (åpnes i ny fane)</span>
-            </a>
-          ))}
+    <Card asChild className={styles.card}>
+      <article>
+        <div className={styles.cardHead}>
+          <Heading level={4} data-size="2xs">
+            {title}
+          </Heading>
+          {audience !== undefined && audience.length > 0 && (
+            <Tag>
+              Kun for {audience.map(roleLabel).join(", ").toLowerCase()}
+            </Tag>
+          )}
         </div>
-      )}
-    </article>
+
+        {description !== undefined && (
+          <Paragraph className={styles.lede}>{description}</Paragraph>
+        )}
+
+        {facts !== undefined && facts.length > 0 && (
+          <dl className={styles.facts}>
+            {facts.map(({ label, value }, i) => (
+              <div key={i} className={styles.fact}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+
+        {links !== undefined && links.length > 0 && (
+          <div className={styles.links}>
+            {links.map(({ label, url }, i) => (
+              <Button
+                key={i}
+                asChild
+                variant="secondary"
+                data-color="accent"
+                data-size="sm"
+              >
+                <a href={url} target="_blank" rel="noopener noreferrer">
+                  {label}
+                  <span className="visually-hidden"> (åpnes i ny fane)</span>
+                </a>
+              </Button>
+            ))}
+          </div>
+        )}
+      </article>
+    </Card>
   );
 }

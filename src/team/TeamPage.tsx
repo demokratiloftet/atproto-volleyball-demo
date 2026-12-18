@@ -3,6 +3,16 @@
 // server's /api/team, which shows it only to its members (LOFT-133). Membership
 // will come from club role attestations.
 
+import {
+  Button,
+  Card,
+  Checkbox,
+  Field,
+  Heading,
+  Label,
+  Paragraph,
+  Textarea,
+} from "@digdir/designsystemet-react";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import type { PostMessageRequest, TeamResponse } from "../../server/api.ts";
 import type { Loadable } from "../ui/loadable.ts";
@@ -106,9 +116,9 @@ export function TeamPage() {
     <section>
       {header}
       {state.status === "loading" ? (
-        <Notice>Laster…</Notice>
+        <Notice kind="loading">Henter laget…</Notice>
       ) : state.status === "error" ? (
-        <Notice>Kunne ikke hente laget. Prøv igjen senere.</Notice>
+        <Notice kind="error">Kunne ikke hente laget</Notice>
       ) : (
         <TeamView state={state.data} post={post} />
       )}
@@ -121,10 +131,10 @@ function TeamView({ state, post }: { state: TeamState } & Compose) {
     case "none":
       return <ComingSoon>Lagsiden lages når grupper er på plass.</ComingSoon>;
     case "signed-out":
-      return <Notice>Logg inn for å se laget ditt.</Notice>;
+      return <Notice kind="empty">Logg inn for å se laget ditt.</Notice>;
     case "not-member":
       return (
-        <Notice>
+        <Notice kind="empty">
           Du er ikke med i et lag. Lagsiden vises for spillere og trenere som er
           knyttet til et lag.
         </Notice>
@@ -156,36 +166,36 @@ function ComposeForm({ post }: Compose) {
   };
 
   return (
-    <form className={styles.compose} onSubmit={submit}>
-      <label htmlFor="team-message" className={styles.composeLabel}>
-        Ny beskjed til laget
-      </label>
-      <textarea
-        id="team-message"
-        name="text"
-        className={styles.composeInput}
-        rows={3}
-        maxLength={2000}
-        required
-        disabled={disabled}
-      />
-      <div className={styles.composeRow}>
-        <label>
-          <input type="checkbox" name="important" disabled={disabled} /> Marker
-          som viktig
-        </label>
-        <button
-          type="submit"
-          className={styles.composeButton}
-          disabled={disabled}
-        >
-          Publiser til laget
-        </button>
-      </div>
-      {status === "failed" && (
-        <p role="alert">Kunne ikke publisere beskjeden. Prøv igjen.</p>
-      )}
-    </form>
+    <Card asChild className={styles.compose}>
+      <form onSubmit={submit}>
+        <Field>
+          <Label>Ny beskjed til laget</Label>
+          <Textarea
+            name="text"
+            rows={3}
+            maxLength={2000}
+            required
+            disabled={disabled}
+          />
+        </Field>
+        <div className={styles.composeRow}>
+          <Checkbox
+            name="important"
+            value="important"
+            label="Marker som viktig"
+            disabled={disabled}
+          />
+          <Button type="submit" disabled={disabled}>
+            {disabled ? "Publiserer…" : "Publiser til laget"}
+          </Button>
+        </div>
+        {status === "failed" && (
+          <Paragraph role="alert" className={styles.composeError}>
+            Kunne ikke publisere beskjeden. Prøv igjen.
+          </Paragraph>
+        )}
+      </form>
+    </Card>
   );
 }
 
@@ -203,7 +213,9 @@ function TeamContent({
     <div className={styles.layout}>
       <div>
         <div className={styles.teamHead}>
-          <h3 className={styles.teamName}>{team.name}</h3>
+          <Heading level={3} data-size="xs">
+            {team.name}
+          </Heading>
           <p className={styles.teamMeta}>
             Du er medlem · {team.members.length} personer ·{" "}
             <Tag tone="neutral">Lukket gruppe</Tag>
@@ -213,41 +225,50 @@ function TeamContent({
         {canPost && <ComposeForm post={post} />}
 
         {!hasBoard ? (
-          <Notice>Kunne ikke hente beskjedene til laget.</Notice>
+          <Notice kind="error">Kunne ikke hente beskjedene til laget</Notice>
         ) : team.messages.length === 0 ? (
-          <Notice>Ingen beskjeder til laget ennå.</Notice>
+          <Notice kind="empty">Ingen beskjeder til laget ennå.</Notice>
         ) : (
-          team.messages.map((message) => (
-            <article
-              key={message.uri}
-              className={`${styles.message} ${message.important ? styles.important : ""}`}
-            >
-              {message.important && <Tag tone="important">Viktig</Tag>}
-              <p className={styles.messageText}>{message.text}</p>
-              <p className={styles.messageMeta}>
-                <strong>{message.author}</strong> ·{" "}
-                <TimeAgo iso={message.createdAt} />
-              </p>
-            </article>
-          ))
+          <div className={styles.messages}>
+            {team.messages.map((message) => (
+              <Card
+                asChild
+                key={message.uri}
+                className={message.important ? styles.important : undefined}
+              >
+                <article>
+                  {message.important && <Tag tone="important">Viktig</Tag>}
+                  <Paragraph className={styles.messageText}>
+                    {message.text}
+                  </Paragraph>
+                  <div className={styles.messageMeta}>
+                    <span className={styles.author}>{message.author}</span>
+                    <TimeAgo iso={message.createdAt} />
+                  </div>
+                </article>
+              </Card>
+            ))}
+          </div>
         )}
       </div>
 
-      <aside className={styles.members} aria-labelledby="members-heading">
-        <h3 id="members-heading" className={styles.membersHead}>
-          Medlemmer
-        </h3>
-        <ul className={styles.memberList}>
-          {team.members.map((member) => (
-            <li key={member.name} className={styles.member}>
-              <span>{member.name}</span>
-              {member.role !== undefined && (
-                <span className={styles.memberRole}>{member.role}</span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </aside>
+      <Card asChild>
+        <aside aria-labelledby="members-heading">
+          <Heading id="members-heading" level={3} data-size="2xs">
+            Medlemmer
+          </Heading>
+          <ul className={styles.memberList}>
+            {team.members.map((member) => (
+              <li key={member.name} className={styles.member}>
+                <span className={styles.memberName}>{member.name}</span>
+                {member.role !== undefined && (
+                  <span className={styles.memberRole}>{member.role}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </aside>
+      </Card>
     </div>
   );
 }

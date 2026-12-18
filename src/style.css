@@ -56,11 +56,20 @@ h4 {
   line-height: 1.25;
 }
 
-a {
+/* The default theme sets headings at weight 500 for the Inter font. The app
+ * uses the system font, where 500 looks too light, so headings use 600.
+ * Revisit if the app starts loading Inter or gets its own theme. */
+.ds-heading {
+  font-weight: 600;
+}
+
+/* Plain links only. Designsystemet components rendered as links (a Button
+ * with asChild, for example) have a class and keep their own colours. */
+a:not([class]) {
   color: var(--primary);
 }
 
-a:hover {
+a:not([class]):hover {
   color: var(--primary-hover);
 }
 
