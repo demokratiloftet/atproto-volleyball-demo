@@ -34,6 +34,52 @@ export type UploadImageResponse = { blob: PostImage["blob"] };
 export type InfoResponse = InfoCard[];
 
 /**
+ * `GET /api/team?team=…`: one of the signed-in user's team groups, as much of it
+ * as they may see. `team` is its DID; without it, or if they aren't on that
+ * team, it is their first. Answers 401 to anyone not signed in.
+ */
+export type TeamResponse =
+  /** No group host is configured. */
+  | { status: "none" }
+  | { status: "not-member" }
+  | {
+      status: "member";
+      did: string;
+      name: string;
+      /** Every team the user is on, this one included, by name. */
+      teams: { did: string; name: string }[];
+      members: {
+        did: string;
+        handle?: string;
+        roles: string[];
+        confirmed: boolean;
+      }[];
+      /** `null` when the team has no board, or it couldn't be read. */
+      board: {
+        /** Whether the signed-in user may post. */
+        canPost: boolean;
+        /** Newest first. `author` is a handle, or else a DID. */
+        messages: {
+          uri: string;
+          author: string;
+          text: string;
+          important: boolean;
+          createdAt: string;
+        }[];
+      } | null;
+    };
+
+/**
+ * `POST /api/team/messages`: posts to `team`, a DID, as the signed-in user.
+ * Answers 201, or 403 to someone who may not post there.
+ */
+export type PostMessageRequest = {
+  team: string;
+  text: string;
+  important?: boolean;
+};
+
+/**
  * `GET /api/knowledge-base`: posts newest first and author profiles for
  * display-name resolution. Image blobs are fetched through `/api/blob` so
  * the browser never needs direct access to the PDS.
