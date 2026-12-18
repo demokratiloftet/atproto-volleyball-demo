@@ -3,20 +3,16 @@ import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
 import type { AuthContext, GrantsSource } from "atproto-identity";
 import { handleAuthRequest } from "atproto-identity/server";
-import { hasRole, type RoleGrant } from "atproto-roles-client";
+import { hasRole, type RoleGrant } from "atproto-roles";
+import { createGrantsHandler } from "atproto-roles/server";
 import { pdsStatus } from "./pds.ts";
 import { listAnnouncements } from "./routes/announcements.ts";
 import { listKnowledge } from "./routes/knowledge.ts";
 import { createInfoCards } from "./routes/info.ts";
 import { createBlobProxy } from "atproto-blob-proxy";
 import { createNodeAdapter } from "atproto-blob-proxy/node";
-import {
-  publishBoardPost,
-  uploadBoardImage,
-  deleteBoardPost,
-  POST_COLLECTION,
-  type BoardPostImage,
-} from "./routes/publish.ts";
+import { POST_COLLECTION } from "atproto-posts";
+import { createBoardPublisher, type BoardPostImage } from "./routes/publish.ts";
 import { EVENT_CONTEXT } from "./event.ts";
 
 const MAX_POST_BODY = 4 * 1024;
@@ -121,6 +117,23 @@ export function createApp(
   const serveBlob = options.pdsUrl
     ? createNodeAdapter(createBlobProxy({ pds: options.pdsUrl }))
     : undefined;
+  const boardPublisher = options.pdsUrl
+    ? createBoardPublisher(options.pdsUrl)
+    : undefined;
+  // GET /api/me/grants: serves whatever `grantsSource` produces for the
+  // signed-in user. The browser's useGrants() hook calls this. Mounted only
+  // when both auth and a grants source are configured.
+  const serveGrants =
+    auth && grantsSource
+      ? createGrantsHandler({
+          getSubject: (req) => auth.service.current(req)?.did,
+          // atproto-identity's UserGrant has a wider `expiresAt` than
+          // atproto-roles' RoleGrant; pilot grants never set it, so the
+          // narrowing is safe in practice. Remove the cast once the
+          // UserGrant/RoleGrant dedupe ticket lands.
+          source: async (did) => (await grantsSource(did)) as RoleGrant[],
+        })
+      : undefined;
   return createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -160,7 +173,7 @@ export function createApp(
         }
 
         if (url.pathname === "/api/announcements" && method === "POST") {
-          if (!auth) {
+          if (!auth || !boardPublisher) {
             json(403, { error: "Not allowed" });
             return;
           }
@@ -181,7 +194,12 @@ export function createApp(
               json(400, { error: "Invalid image attachment" });
               return;
             }
-            const result = await publishBoardPost(auth, admin.did, text, image);
+            const result = await boardPublisher.publishBoardPost(
+              auth,
+              admin.did,
+              text,
+              image,
+            );
             json(201, result);
           } catch (err) {
             console.error("publishBoardPost failed:", err);
@@ -194,7 +212,7 @@ export function createApp(
           url.pathname === "/api/announcements/upload-image" &&
           method === "POST"
         ) {
-          if (!auth) {
+          if (!auth || !boardPublisher) {
             json(403, { error: "Not allowed" });
             return;
           }
@@ -216,7 +234,7 @@ export function createApp(
             return;
           }
           try {
-            const blob = await uploadBoardImage(
+            const blob = await boardPublisher.uploadBoardImage(
               auth,
               admin.did,
               bytes,
@@ -231,7 +249,7 @@ export function createApp(
         }
 
         if (url.pathname === "/api/announcements" && method === "DELETE") {
-          if (!auth) {
+          if (!auth || !boardPublisher) {
             json(403, { error: "Not allowed" });
             return;
           }
@@ -249,7 +267,7 @@ export function createApp(
             return;
           }
           try {
-            await deleteBoardPost(auth, admin.did, parsed.rkey);
+            await boardPublisher.deleteBoardPost(auth, admin.did, parsed.rkey);
             json(200, { ok: true });
           } catch (err) {
             console.error("deleteBoardPost failed:", err);
@@ -267,6 +285,15 @@ export function createApp(
 
       if (url.pathname === "/api/pds") {
         json(200, await pdsStatus(options.pdsUrl));
+        return;
+      }
+
+      if (url.pathname === "/api/me/grants") {
+        if (!serveGrants) {
+          json(501, { error: "Grants not configured" });
+          return;
+        }
+        await serveGrants(req, res);
         return;
       }
 
