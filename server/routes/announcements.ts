@@ -1,5 +1,5 @@
 import { listPosts } from "atproto-posts/server";
-import { sortChronological } from "atproto-posts";
+import { didFromUri, sortChronological } from "atproto-posts";
 import type { Announcement } from "../api.ts";
 import { atprotoClient } from "../atproto.ts";
 
@@ -30,12 +30,4 @@ export async function listAnnouncements(
     createdAt: value.createdAt,
     ...(value.image ? { image: value.image } : {}),
   }));
-}
-
-/** `at://did:plc:xxx/collection/rkey` → `did:plc:xxx`. Mirrors the
- *  normalisation in routes/knowledge.ts so the browser can use the DID
- *  directly in `/api/blob` calls without a second resolve step. */
-function didFromUri(uri: string): string | undefined {
-  const match = /^at:\/\/(did:(?:plc|web):[^/]+)\//.exec(uri);
-  return match?.[1];
 }
