@@ -5,49 +5,28 @@ import type { IncomingMessage } from "node:http";
 import type { TeamResponse } from "../api.ts";
 import {
   type Account,
-  type Group,
+  type GroupHost,
+  type HostedGroup,
   type postToBoard,
   type readBoard,
-  createGroup,
-  groupsOf,
+  canPost,
   isMessageText,
 } from "atproto-groups";
-import { publicFetch } from "atproto-identity";
 
-type Team = {
-  did: string;
-  name: string;
-  group: Pick<Group, "read" | "locate">;
-};
+type Team = Pick<HostedGroup, "did" | "read" | "locate"> & { name: string };
 
 /** Finds the teams that whoever `account` is signed in as is on. */
 export type FindTeams = (account: Account) => Promise<Team[]>;
 
-/**
- * Finds teams, by name, among the groups on the group host at `host`. `plcUrl`
- * is the PLC directory their DIDs are in.
- */
-export function teamFinder(
-  host: string,
-  plcUrl?: string,
-  list: typeof groupsOf = groupsOf,
-): FindTeams {
-  // Kept, because each remembers the DID documents it has looked up.
-  const groups = new Map<string, Team["group"]>();
-  return async (account) => {
-    const teams = (await list(host, account)).map(({ did, handle, name }) => {
-      let group = groups.get(did);
-      if (!group) {
-        group = createGroup({ group: did, plcUrl }, publicFetch);
-        groups.set(did, group);
-      }
-      return { did, name: name || handle, group };
-    });
-    return teams.sort(
-      (a, b) =>
-        a.name.localeCompare(b.name, "nb") || a.did.localeCompare(b.did),
-    );
-  };
+/** Finds teams among the groups on `host`, by name. */
+export function teamFinder(host: GroupHost): FindTeams {
+  return async (account) =>
+    (await host.groupsOf(account))
+      .map((group) => ({ ...group, name: group.name || group.handle }))
+      .sort(
+        (a, b) =>
+          a.name.localeCompare(b.name, "nb") || a.did.localeCompare(b.did),
+      );
 }
 
 /** Who is asking, and how to reach the team as them. */
@@ -78,7 +57,7 @@ export async function readTeam(
   const account = await access.account(viewer);
   const teams = await findTeams(account);
   const team = teams.find(({ did }) => did === chosen) ?? teams[0];
-  const group = await team?.group.read(viewer, account);
+  const group = await team?.read(viewer, account);
   if (!team || group?.status !== "member") return { status: "not-member" };
 
   const board = await boardFor(team, access, account);
@@ -91,7 +70,7 @@ export async function readTeam(
     members: group.members,
     board: board
       ? {
-          canPost: canPost(group.viewerRoles, board.writerRoles),
+          canPost: canPost(group, board),
           messages: board.messages.map((message) => ({
             ...message,
             author: handles.get(message.author) ?? message.author,
@@ -101,13 +80,10 @@ export async function readTeam(
   };
 }
 
-const canPost = (held: string[], writers: string[]) =>
-  held.some((role) => writers.includes(role));
-
 /** The board, or `undefined` if it can't be read: the team still shows. */
 async function boardFor(team: Team, access: BoardAccess, account: Account) {
   try {
-    return await access.read(await team.group.locate(), account);
+    return await access.read(await team.locate(), account);
   } catch (e) {
     console.error("Could not read the team's messages:", e);
     return undefined;
@@ -160,13 +136,13 @@ export async function postMessage(
     const account = await access.account(viewer);
     // Never another team than the one asked for.
     const team = (await findTeams?.(account))?.find((t) => t.did === did);
-    const group = await team?.group.read(viewer, account);
+    const group = await team?.read(viewer, account);
     if (!team || group?.status !== "member") {
       return refuse(403, "Not a member");
     }
-    const where = await team.group.locate();
+    const where = await team.locate();
     const board = await access.read(where, account);
-    if (!board || !canPost(group.viewerRoles, board.writerRoles)) {
+    if (!board || !canPost(group, board)) {
       return refuse(403, "Not allowed to post");
     }
     await access.post(where, account, {

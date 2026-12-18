@@ -1,7 +1,11 @@
 import { createServer, type IncomingMessage } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
-import type { AuthContext, GrantsSource } from "atproto-identity";
+import {
+  type AuthContext,
+  type GrantsSource,
+  publicFetch,
+} from "atproto-identity";
 import { handleAuthRequest } from "atproto-identity/server";
 import { hasRole, type RoleGrant } from "atproto-roles-client";
 import { pdsStatus } from "./pds.ts";
@@ -24,7 +28,7 @@ import {
   type BoardPostImage,
 } from "./routes/publish.ts";
 import { EVENT_CONTEXT } from "./event.ts";
-import { postToBoard, readBoard } from "atproto-groups";
+import { createGroupHost, postToBoard, readBoard } from "atproto-groups";
 
 const MAX_POST_BODY = 4 * 1024;
 // Lexicon caps blob at 2 MB; cap the request body at the same size so we
@@ -130,7 +134,12 @@ export function createApp(
   const grantsSource = options.grantsSource;
   const getInfoCards = createInfoCards();
   const findTeams = options.groupHost
-    ? teamFinder(options.groupHost, options.plcUrl)
+    ? teamFinder(
+        createGroupHost(
+          { url: options.groupHost, plcUrl: options.plcUrl },
+          publicFetch,
+        ),
+      )
     : undefined;
   const boardAccess: BoardAccess = {
     viewer: (req) => auth?.service.current(req)?.did,

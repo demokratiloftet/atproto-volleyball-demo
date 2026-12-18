@@ -32,7 +32,7 @@ const group = {
         }
       : { status: "not-member" },
 };
-const findTeams = async () => [{ did: RIDERS, name: "Riders", group }];
+const findTeams = async () => [{ did: RIDERS, name: "Riders", ...group }];
 
 /** A board only admins post to, and what has been posted. */
 function accessAs(viewer: string | undefined) {
@@ -88,9 +88,7 @@ test("the team is read with the login of whoever asks", async () => {
     asked.push(account);
     return group.read(viewer);
   };
-  const reading = async () => [
-    { did: RIDERS, name: "Riders", group: { ...group, read } },
-  ];
+  const reading = async () => [{ did: RIDERS, name: "Riders", ...group, read }];
   await readTeam(reading, accessAs(PLAYER).access, request());
   assert.deepEqual(asked, [{ did: PLAYER }]);
 });
@@ -131,12 +129,13 @@ test("finds the teams of whoever is signed in, by name", async () => {
     [PLAYER]: [riders],
     [STRANGER]: [],
   };
-  const find = teamFinder(
-    "https://groups.example",
-    undefined,
-    async (_host, account) =>
-      teams[(account as unknown as { did: string }).did],
-  );
+  const find = teamFinder({
+    groupsOf: async (account) =>
+      teams[(account as unknown as { did: string }).did].map((summary) => ({
+        ...summary,
+        ...group,
+      })),
+  });
   const namesFor = async (did: string) =>
     (await find({ did } as unknown as Account)).map((team) => team.name);
   assert.deepEqual(await namesFor(COACH), ["b.example", "Riders"]);
@@ -149,7 +148,8 @@ const findTwo = async () =>
   ["did:plc:a", "did:plc:b"].map((did) => ({
     did,
     name: did,
-    group: { ...group, locate: async () => ({ did }) as GroupLocation },
+    ...group,
+    locate: async () => ({ did }) as GroupLocation,
   }));
 
 test("someone on several teams sees the one they choose, or the first", async () => {
