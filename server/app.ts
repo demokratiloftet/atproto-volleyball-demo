@@ -1,10 +1,10 @@
 import { createServer, type IncomingMessage } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
-import type { AuthContext, GrantsSource } from "atproto-identity";
+import type { AuthContext } from "atproto-identity";
 import { handleAuthRequest } from "atproto-identity/server";
 import { hasRole, type RoleGrant } from "atproto-roles";
-import { createGrantsHandler } from "atproto-roles/server";
+import { createGrantsHandler, type GrantsSource } from "atproto-roles/server";
 import { pdsStatus } from "./pds.ts";
 import { listAnnouncements } from "./routes/announcements.ts";
 import { listKnowledge } from "./routes/knowledge.ts";
@@ -74,9 +74,9 @@ async function requireAdmin<T extends { did: string }>(
     respond(403, { error: "Not allowed" });
     return undefined;
   }
-  const grants = (await Promise.resolve(
+  const grants: RoleGrant[] = await Promise.resolve(
     grantsSource?.(session.did) ?? [],
-  )) as RoleGrant[];
+  );
   if (!hasRole(grants, { subject: session.did, role: "arrangor" })) {
     respond(403, { error: "Not allowed" });
     return undefined;
@@ -104,8 +104,9 @@ export function createApp(
     pdsUrl?: string;
     announcementsRepo?: string;
     knowledgeRepos?: readonly string[];
-    /** Produces a user's role grants. Served to the client via /auth/me
-     *  (by atproto-identity) and used server-side for admin checks. */
+    /** Produces a user's role grants. Served to the browser via
+     *  `/api/me/grants` (by atproto-roles' createGrantsHandler) and used
+     *  server-side for admin checks. */
     grantsSource?: GrantsSource;
     auth?: AuthContext;
   } = {},
@@ -127,11 +128,7 @@ export function createApp(
     auth && grantsSource
       ? createGrantsHandler({
           getSubject: (req) => auth.service.current(req)?.did,
-          // atproto-identity's UserGrant has a wider `expiresAt` than
-          // atproto-roles' RoleGrant; pilot grants never set it, so the
-          // narrowing is safe in practice. Remove the cast once the
-          // UserGrant/RoleGrant dedupe ticket lands.
-          source: async (did) => (await grantsSource(did)) as RoleGrant[],
+          source: grantsSource,
         })
       : undefined;
   return createServer(async (req, res) => {
@@ -150,8 +147,7 @@ export function createApp(
       res.end(JSON.stringify(body));
     };
 
-    if (auth && (await handleAuthRequest(auth, req, res, { grantsSource })))
-      return;
+    if (auth && (await handleAuthRequest(auth, req, res))) return;
 
     try {
       const url = new URL(req.url ?? "/", "http://localhost");

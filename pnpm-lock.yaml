@@ -29,8 +29,8 @@ importers:
         specifier: github:demokratiloftet/atproto-client#964874ade423f99695bd0f7718a666129e544b64
         version: https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/964874ade423f99695bd0f7718a666129e544b64
       atproto-identity:
-        specifier: github:demokratiloftet/atproto-identity#c349fe2a124c870792e5fbe0c51021d733dceeac
-        version: https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/c349fe2a124c870792e5fbe0c51021d733dceeac(react@19.3.1)
+        specifier: github:demokratiloftet/atproto-identity#a25815a3897ca7a5763a672b421c832ce7643105
+        version: https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/a25815a3897ca7a5763a672b421c832ce7643105(react@19.3.1)
       atproto-info:
         specifier: github:demokratiloftet/atproto-info#8ecc79b472ff4b711459b1c1bc9b83540622fd1a
         version: https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/8ecc79b472ff4b711459b1c1bc9b83540622fd1a(react@19.3.1)
@@ -573,8 +573,8 @@ packages:
     version: 0.1.0
     engines: {node: '>=24.16 <25', pnpm: '>=11 <12'}
 
-  atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/c349fe2a124c870792e5fbe0c51021d733dceeac:
-    resolution: {gitHosted: true, integrity: sha512-4oFyKEDWZeLabVpantoC34Zvc7mTh0ETRIhXaLV4qbW601w6vb+/G4vbtpGNDHoWnd7XSl1/VZzkfeqlfl+vHQ==, tarball: https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/c349fe2a124c870792e5fbe0c51021d733dceeac}
+  atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/a25815a3897ca7a5763a672b421c832ce7643105:
+    resolution: {gitHosted: true, tarball: https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/a25815a3897ca7a5763a672b421c832ce7643105}
     version: 0.3.0
     engines: {node: '>=24.16 <25', pnpm: '>=11 <12'}
     peerDependencies:
@@ -1399,7 +1399,7 @@ snapshots:
       '@atproto/space': 0.1.0
       zod: 4.6.7
 
-  atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/c349fe2a124c870792e5fbe0c51021d733dceeac(react@19.3.1):
+  atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/a25815a3897ca7a5763a672b421c832ce7643105(react@19.3.1):
     dependencies:
       '@atproto-labs/fetch-node': 0.5.0
       '@atproto/did': 0.5.7

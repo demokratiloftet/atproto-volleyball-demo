@@ -1,8 +1,9 @@
 // Pilot role assignment: parses an env-based DID→role map into the
-// GrantsSource shape handleAuthRequest expects for /auth/me. Temporary
-// stand-in for real role claims from NIF (LOFT-247) or signed attestations.
+// GrantsSource shape createGrantsHandler expects. Temporary stand-in for
+// real role claims from NIF (LOFT-247) or signed attestations.
 
-import type { GrantsSource, UserGrant } from "atproto-identity";
+import type { RoleGrant } from "atproto-roles";
+import type { GrantsSource } from "atproto-roles/server";
 
 const ROLE_IDS = new Set([
   "publikum",
@@ -18,7 +19,7 @@ const ROLE_IDS = new Set([
  * pairs are silently dropped.
  */
 export function pilotGrantsSource(value: string | undefined): GrantsSource {
-  const map = new Map<string, UserGrant[]>();
+  const map = new Map<string, RoleGrant[]>();
   if (!value) return () => [];
   for (const pair of value.split(",")) {
     const eq = pair.indexOf("=");
