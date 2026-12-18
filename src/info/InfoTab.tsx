@@ -3,6 +3,7 @@
 // which filters them by role and groups them into sections.
 
 import { type LoadInfoCards, useInfoForContext } from "atproto-info/client";
+import { useSession } from "atproto-identity/client";
 import { roleLabel } from "../roles.ts";
 import { InfoPage } from "./InfoPage.tsx";
 import type { InfoResponse } from "../../server/api.ts";
@@ -27,14 +28,11 @@ const loadInfoCards: LoadInfoCards = async (context, signal) => {
   return data;
 };
 
-// Role filtering is disabled until NIF roles land (LOFT-247). Audience-
-// restricted cards are hidden; everyone sees what is for everyone.
-const hasNoRole = () => false;
-
 export function InfoTab() {
+  const session = useSession();
   const { sections, loading, error } = useInfoForContext(EVENT_CONTEXT, {
     load: loadInfoCards,
-    hasRole: hasNoRole,
+    hasRole: (role) => session?.grants.some((g) => g.role === role) ?? false,
     sectionOrder: SECTION_ORDER,
   });
 
