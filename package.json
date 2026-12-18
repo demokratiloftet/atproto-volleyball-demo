@@ -29,7 +29,7 @@
     "@digdir/designsystemet-react": "1.25.0",
     "atproto-blob-proxy": "github:demokratiloftet/atproto-blob-proxy#4db219730666700aeceed515b857585c2298eeb0",
     "atproto-client": "github:demokratiloftet/atproto-client#964874ade423f99695bd0f7718a666129e544b64",
-    "atproto-identity": "github:demokratiloftet/atproto-identity#c349fe2a124c870792e5fbe0c51021d733dceeac",
+    "atproto-identity": "github:demokratiloftet/atproto-identity#a25815a3897ca7a5763a672b421c832ce7643105",
     "atproto-info": "github:demokratiloftet/atproto-info#8ecc79b472ff4b711459b1c1bc9b83540622fd1a",
     "atproto-posts": "github:demokratiloftet/atproto-posts#8858ee7c66455e906d76fa3d28da10f49fefc765",
     "atproto-roles": "github:demokratiloftet/atproto-roles#59678508738a26c04611ef44ca5e1e4999a336b8",
