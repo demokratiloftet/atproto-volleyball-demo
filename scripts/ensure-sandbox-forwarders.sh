@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Ensures the sandbox PDS and PLC are reachable from inside the dev container.
+# Ensures the sandbox PDS, PLC and group host are reachable from inside the dev
+# container.
 #
-# The dev container's loopback has nothing on :2583/:2582 — the atproto-sandbox
+# The dev container's loopback has nothing on :2583/:2582/:2600 — the atproto-sandbox
 # runs on the host. This script starts (or restarts) `socat` forwarders that
 # bridge loopback → host.docker.internal. Idempotent: skip if already working.
 #
@@ -36,3 +37,4 @@ ensure() {
 
 ensure 2583 pds
 ensure 2582 plc
+ensure 2600 groups

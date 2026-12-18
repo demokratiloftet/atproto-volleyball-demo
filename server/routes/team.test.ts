@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { IncomingMessage } from "node:http";
 import { Readable } from "node:stream";
-import type { GroupLocation, GroupView } from "atproto-groups";
-import { type BoardAccess, postMessage, readTeam } from "./team.ts";
+import type { Account, GroupLocation, GroupView } from "atproto-groups";
+import { type BoardAccess, postMessage, readTeam, teamFinder } from "./team.ts";
 
 const COACH = "did:plc:coach";
 const PLAYER = "did:plc:player";
@@ -19,8 +19,8 @@ const roleKeys: Record<string, string[]> = {
 };
 
 /** A team with a coach and a player. */
-const team = {
-  configured: true,
+const RIDERS = "did:plc:riders";
+const group = {
   locate: async () => ({}) as GroupLocation,
   read: async (viewer: string): Promise<GroupView> =>
     viewer in roleKeys
@@ -32,6 +32,7 @@ const team = {
         }
       : { status: "not-member" },
 };
+const findTeams = async () => [{ did: RIDERS, name: "Riders", ...group }];
 
 /** A board only admins post to, and what has been posted. */
 function accessAs(viewer: string | undefined) {
@@ -62,21 +63,21 @@ const request = (body: unknown = "", type = "application/json") =>
   }) as unknown as IncomingMessage;
 
 test("a member sees the team and its messages", async () => {
-  const body = await readTeam(team, accessAs(PLAYER).access, request());
+  const body = await readTeam(findTeams, accessAs(PLAYER).access, request());
   assert.equal(body?.status, "member");
   assert.equal(body.board?.canPost, false);
   assert.equal(body.board?.messages[0].author, "coach.test");
 });
 
 test("a coach may post", async () => {
-  const body = await readTeam(team, accessAs(COACH).access, request());
+  const body = await readTeam(findTeams, accessAs(COACH).access, request());
   assert.equal(body?.status === "member" && body.board?.canPost, true);
 });
 
 test("someone else gets nothing about the team", async () => {
   const { access } = accessAs(STRANGER);
   access.read = () => assert.fail("read the board");
-  assert.deepEqual(await readTeam(team, access, request()), {
+  assert.deepEqual(await readTeam(findTeams, access, request()), {
     status: "not-member",
   });
 });
@@ -85,38 +86,112 @@ test("the team is read with the login of whoever asks", async () => {
   const asked: unknown[] = [];
   const read = (viewer: string, account: unknown) => {
     asked.push(account);
-    return team.read(viewer);
+    return group.read(viewer);
   };
-  await readTeam({ ...team, read }, accessAs(PLAYER).access, request());
+  const reading = async () => [{ did: RIDERS, name: "Riders", ...group, read }];
+  await readTeam(reading, accessAs(PLAYER).access, request());
   assert.deepEqual(asked, [{ did: PLAYER }]);
 });
 
-test("the group isn't read when nobody is signed in", async () => {
-  const read = () => assert.fail("read the group");
+test("no team is looked up when nobody is signed in", async () => {
+  const find = () => assert.fail("looked up a team");
   const { access } = accessAs(undefined);
-  assert.equal(await readTeam({ ...team, read }, access, request()), undefined);
+  assert.equal(await readTeam(find, access, request()), undefined);
 });
 
-test("says so when there is no group, signed in or not", async () => {
-  const none = { ...team, configured: false };
+test("says so when there is no group host, signed in or not", async () => {
   const { access } = accessAs(undefined);
-  assert.deepEqual(await readTeam(none, access, request()), { status: "none" });
+  assert.deepEqual(await readTeam(undefined, access, request()), {
+    status: "none",
+  });
+});
+
+test("someone on no team sees and posts nothing", async () => {
+  const find = async () => [];
+  const { access, posted } = accessAs(COACH);
+  assert.deepEqual(await readTeam(find, access, request()), {
+    status: "not-member",
+  });
+  const { status } = await postMessage(
+    find,
+    access,
+    request({ team: RIDERS, text: "x" }),
+  );
+  assert.equal(status, 403);
+  assert.deepEqual(posted, []);
+});
+
+test("finds the teams of whoever is signed in, by name", async () => {
+  const riders = { did: RIDERS, handle: "riders.example", name: "Riders" };
+  const unnamed = { did: "did:plc:b", handle: "b.example" };
+  const teams: Record<string, (typeof riders | typeof unnamed)[]> = {
+    [COACH]: [riders, unnamed],
+    [PLAYER]: [riders],
+    [STRANGER]: [],
+  };
+  const find = teamFinder({
+    groupsOf: async (account) =>
+      teams[(account as unknown as { did: string }).did].map((summary) => ({
+        ...summary,
+        ...group,
+      })),
+  });
+  const namesFor = async (did: string) =>
+    (await find({ did } as unknown as Account)).map((team) => team.name);
+  assert.deepEqual(await namesFor(COACH), ["b.example", "Riders"]);
+  assert.deepEqual(await namesFor(PLAYER), ["Riders"]);
+  assert.deepEqual(await namesFor(STRANGER), []);
+});
+
+/** Two teams, told apart by where they are. */
+const findTwo = async () =>
+  ["did:plc:a", "did:plc:b"].map((did) => ({
+    did,
+    name: did,
+    ...group,
+    locate: async () => ({ did }) as GroupLocation,
+  }));
+
+test("someone on several teams sees the one they choose, or the first", async () => {
+  const { access } = accessAs(COACH);
+  for (const [chosen, expected] of [
+    ["did:plc:b", "did:plc:b"],
+    [undefined, "did:plc:a"],
+    ["did:plc:not-theirs", "did:plc:a"],
+  ]) {
+    const body = await readTeam(findTwo, access, request(), chosen);
+    assert.equal(body?.status, "member");
+    assert.equal(body.did, expected);
+    assert.equal(body.teams.length, 2);
+  }
+});
+
+test("posts to the team asked for, and no other", async () => {
+  const { access } = accessAs(COACH);
+  const postedTo: string[] = [];
+  access.post = async (where) => void postedTo.push(where.did);
+  const post = async (team?: string) =>
+    (await postMessage(findTwo, access, request({ team, text: "x" }))).status;
+  assert.equal(await post("did:plc:b"), 201);
+  assert.equal(await post("did:plc:not-theirs"), 403);
+  assert.equal(await post(), 403);
+  assert.deepEqual(postedTo, ["did:plc:b"]);
 });
 
 test("the team still shows when its messages can't be read", async (t) => {
   t.mock.method(console, "error", () => {});
   const { access } = accessAs(PLAYER);
   access.read = () => Promise.reject(new Error("unreachable"));
-  const body = await readTeam(team, access, request());
+  const body = await readTeam(findTeams, access, request());
   assert.equal(body?.status === "member" && body.board, null);
 });
 
 test("posts a coach's message", async () => {
   const { access, posted } = accessAs(COACH);
   const { status } = await postMessage(
-    team,
+    findTeams,
     access,
-    request({ text: " Møt opp! ", important: true }),
+    request({ team: RIDERS, text: " Møt opp! ", important: true }),
   );
   assert.equal(status, 201);
   assert.deepEqual(posted, [{ text: "Møt opp!", important: true }]);
@@ -129,7 +204,11 @@ test("posts for nobody else", async () => {
     [undefined, 401],
   ] as const) {
     const { access, posted } = accessAs(viewer);
-    const { status } = await postMessage(team, access, request({ text: "x" }));
+    const { status } = await postMessage(
+      findTeams,
+      access,
+      request({ team: RIDERS, text: "x" }),
+    );
     assert.equal(status, expected);
     assert.deepEqual(posted, []);
   }
@@ -138,7 +217,7 @@ test("posts for nobody else", async () => {
 test("refuses what isn't a message", async () => {
   const { access, posted } = accessAs(COACH);
   const post = async (req: IncomingMessage) =>
-    (await postMessage(team, access, req)).status;
+    (await postMessage(findTeams, access, req)).status;
   assert.equal(await post(request({ text: " " })), 400);
   assert.equal(await post(request({ text: "x".repeat(70_000) })), 400);
   assert.equal(await post(request({ text: "x" }, "text/plain")), 415);

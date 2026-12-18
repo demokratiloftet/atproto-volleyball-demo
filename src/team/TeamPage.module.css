@@ -1,3 +1,12 @@
+.picker {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 16rem;

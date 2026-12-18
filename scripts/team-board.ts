@@ -57,9 +57,8 @@ export async function seedTeamBoard(
   const group = createGroup(
     {
       group: process.env.GROUP,
-      plcUrl: process.env.GROUP_PLC_URL,
-      handleResolver: process.env.GROUP_HANDLE_RESOLVER,
-      loopbackHost: process.env.GROUP_LOOPBACK_HOST,
+      plcUrl: process.env.PLC_URL,
+      handleResolver: process.env.GROUP_HOST,
     },
     publicFetch,
   );

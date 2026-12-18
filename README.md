@@ -41,7 +41,7 @@ cp .env.example .env
 ```
 
 ```dotenv
-# The sandbox's PDS and PLC. pnpm dev and pnpm seed forward these localhost ports
+# The sandbox's PDS and PLC. pnpm dev and pnpm seed forward the sandbox's localhost ports
 # from the dev container to the host (scripts/ensure-sandbox-forwarders.sh).
 PDS_URL=http://localhost:2583
 PLC_URL=http://localhost:2582
@@ -61,12 +61,11 @@ PDS_APP_PASSWORD=
 APP_ORIGIN=http://127.0.0.1:5173
 VITE_ALLOW_AT_LOGIN=true
 
-# Mitt lag: the team group on the sandbox's group host. The group host names its
-# addresses as localhost, which GROUP_LOOPBACK_HOST sends on to the host machine.
+# Mitt lag: the sandbox's group host. Each player sees the team they are on there.
+GROUP_HOST=http://localhost:2600
+
+# For pnpm seed: the team to make a message board in.
 GROUP=riders.groups.test
-GROUP_PLC_URL=http://localhost:2582
-GROUP_HANDLE_RESOLVER=http://localhost:2600
-GROUP_LOOPBACK_HOST=host.docker.internal
 ```
 
 ### Example info cards in the PDS
@@ -81,8 +80,7 @@ board in the group, where members read and admins post (`scripts/team-board.ts`)
 `127.0.0.1` or `host.docker.internal`), so made-up content cannot reach a real one. Each card has
 a fixed record key from its title, so running it again updates the cards instead of adding more.
 atproto-sandbox loses its records when it restarts, and its `pnpm run up` makes the team again.
-Run `pnpm seed` here again afterwards, then restart `pnpm dev` and log in again. The team gets a
-new DID with each restart, and a running server keeps the one it found first.
+Run `pnpm seed` here again afterwards, and log in again.
 
 ### 3. Run
 

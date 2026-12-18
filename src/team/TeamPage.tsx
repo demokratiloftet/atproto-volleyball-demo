@@ -28,7 +28,10 @@ type TeamMessage = {
 };
 
 type Team = {
+  did: string;
   name: string;
+  /** Every team the user is on, to choose between. */
+  teams: { did: string; name: string }[];
   /** Newest first, as the server sends them. */
   messages: TeamMessage[];
   members: { name: string; role?: string }[];
@@ -51,7 +54,9 @@ function toState(body: TeamResponse): TeamState {
     canPost: body.board?.canPost ?? false,
     hasBoard: body.board !== null,
     team: {
-      name: body.name ?? "Laget ditt",
+      did: body.did,
+      name: body.name,
+      teams: body.teams,
       messages: body.board?.messages ?? [],
       members: body.members.map((member) => ({
         name: member.handle ?? member.did,
@@ -63,15 +68,18 @@ function toState(body: TeamResponse): TeamState {
   };
 }
 
-/** The team group from the server. */
-function useTeam(): [Loadable<TeamState>, reload: () => void] {
+/** The team `chosen`, or else the user's first, from the server. */
+function useTeam(
+  chosen: string | undefined,
+): [Loadable<TeamState>, reload: () => void] {
   const [state, setState] = useState<Loadable<TeamState>>({
     status: "loading",
   });
   const [loads, setLoads] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/team", { signal: controller.signal })
+    const query = chosen ? `?${new URLSearchParams({ team: chosen })}` : "";
+    fetch(`/api/team${query}`, { signal: controller.signal })
       .then(async (res) => {
         if (res.status === 401) {
           setState({ status: "ready", data: { status: "signed-out" } });
@@ -85,7 +93,7 @@ function useTeam(): [Loadable<TeamState>, reload: () => void] {
         if (!controller.signal.aborted) setState({ status: "error" });
       });
     return () => controller.abort();
-  }, [loads]);
+  }, [chosen, loads]);
   return [state, useCallback(() => setLoads((n) => n + 1), [])];
 }
 
@@ -98,8 +106,9 @@ async function postMessage(message: PostMessageRequest): Promise<void> {
   if (!res.ok) throw new Error(`Failed to post: ${res.status}`);
 }
 
-export function TeamPage() {
-  const [state, reload] = useTeam();
+/** `chosen` is the DID of the team to show, for someone on several. */
+export function TeamPage({ chosen }: { chosen?: string }) {
+  const [state, reload] = useTeam(chosen);
   const post = async (message: PostMessageRequest) => {
     await postMessage(message);
     reload();
@@ -140,11 +149,16 @@ function TeamView({ state, post }: { state: TeamState } & Compose) {
         </Notice>
       );
     case "member":
-      return <TeamContent {...state} post={post} />;
+      return (
+        <>
+          <TeamPicker did={state.team.did} teams={state.team.teams} />
+          <TeamContent {...state} post={post} />
+        </>
+      );
   }
 }
 
-function ComposeForm({ post }: Compose) {
+function ComposeForm({ team, post }: { team: string } & Compose) {
   const [status, setStatus] = useState<"idle" | "sending" | "failed">("idle");
   const disabled = status === "sending";
 
@@ -155,6 +169,7 @@ function ComposeForm({ post }: Compose) {
     setStatus("sending");
     try {
       await post({
+        team,
         text: String(data.get("text")),
         important: data.has("important"),
       });
@@ -199,6 +214,34 @@ function ComposeForm({ post }: Compose) {
   );
 }
 
+/** Links to the teams of someone on more than one. */
+function TeamPicker({ did, teams }: Pick<Team, "did" | "teams">) {
+  if (teams.length < 2) return null;
+  return (
+    <nav aria-label="Lagene dine">
+      <ul className={styles.picker}>
+        {teams.map((team) => (
+          <li key={team.did}>
+            <Button
+              asChild
+              data-size="sm"
+              data-color="accent"
+              variant={team.did === did ? "primary" : "secondary"}
+            >
+              <a
+                href={`#lag/${team.did}`}
+                aria-current={team.did === did ? "page" : undefined}
+              >
+                {team.name}
+              </a>
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 function TeamContent({
   team,
   canPost,
@@ -222,7 +265,7 @@ function TeamContent({
           </p>
         </div>
 
-        {canPost && <ComposeForm post={post} />}
+        {canPost && <ComposeForm key={team.did} team={team.did} post={post} />}
 
         {!hasBoard ? (
           <Notice kind="error">Kunne ikke hente beskjedene til laget</Notice>
