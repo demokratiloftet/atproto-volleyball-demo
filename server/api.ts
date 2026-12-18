@@ -3,7 +3,7 @@
 // Types only: imports must be `import type`, so this file adds no code.
 
 import type { InfoCard } from "atproto-info";
-import type { Post, Profile } from "atproto-posts";
+import type { Post, PostImage, Profile } from "atproto-posts";
 
 /** `GET /api/pds` */
 export type PdsStatusResponse = {
@@ -12,8 +12,20 @@ export type PdsStatusResponse = {
   inviteRequired?: boolean;
 };
 
-/** One item of `GET /api/announcements`, newest first. */
-export type Announcement = { uri: string; text: string; createdAt: string };
+/** One item of `GET /api/announcements`, newest first. `author` is the DID of
+ *  the publishing repo — needed so the browser can build `/api/blob` URLs for
+ *  attached images. */
+export type Announcement = {
+  uri: string;
+  author: string;
+  text: string;
+  image?: PostImage;
+  createdAt: string;
+};
+
+/** Reply from `POST /api/announcements/upload-image`. The blob ref is handed
+ *  back to `POST /api/announcements` as the `image.blob` field. */
+export type UploadImageResponse = { blob: PostImage["blob"] };
 
 /**
  * `GET /api/info?context=…`: all info cards for the event, in no particular

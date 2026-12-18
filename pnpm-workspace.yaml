@@ -7,11 +7,13 @@ allowBuilds:
   # atproto-groups: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
   atproto-groups@https://codeload.github.com/demokratiloftet/atproto-groups/tar.gz/2ba55963b66c8ce4a85f48d9724a9b85e09e2531: true
   # atproto-identity: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
-  atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/8b1faf6739af7d927973a00632e59d73fd95579d: true
+  atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/18c1360473307f80e934b72c4ba35c325d261891: true
   # atproto-info: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
   atproto-info@https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/8ecc79b472ff4b711459b1c1bc9b83540622fd1a: true
   # atproto-posts: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
   atproto-posts@https://codeload.github.com/demokratiloftet/atproto-posts/tar.gz/826bd4b69414aab7102a9d765788efd83dbffd0c: true
+  # atproto-roles-client: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
+  atproto-roles-client@https://codeload.github.com/demokratiloftet/atproto-roles-client/tar.gz/862795bc81d5be8dce9773bfacf471eee7f43ce4: true
   core-js: false
 
 # Pin atproto-client's transitive deps to the versions its own pnpm-lock.yaml

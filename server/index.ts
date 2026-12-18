@@ -1,5 +1,6 @@
 import { createApp } from "./app.js";
 import { buildAuth } from "./auth-config.js";
+import { pilotGrantsSource } from "./user-roles.js";
 
 const port = Number(process.env.PORT ?? 3000);
 if (!Number.isInteger(port) || port < 1 || port > 65535)
@@ -26,6 +27,7 @@ const server = createApp({
     loopbackHost: process.env.GROUP_LOOPBACK_HOST,
   },
   knowledgeRepos: parseRepos(process.env.KNOWLEDGE_REPOS),
+  grantsSource: pilotGrantsSource(process.env.PILOT_USER_ROLES),
   auth: buildAuth(),
 });
 

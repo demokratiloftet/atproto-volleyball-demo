@@ -2,6 +2,7 @@
 // Vite handles the frontend; this handles API routes.
 import { createApp } from "./app.ts";
 import { buildAuth } from "./auth-config.ts";
+import { pilotGrantsSource } from "./user-roles.ts";
 
 const port = Number(process.env.API_PORT ?? 3000);
 const host = process.env.HOST ?? "127.0.0.1";
@@ -25,6 +26,7 @@ const server = createApp({
     handleResolver: process.env.GROUP_HANDLE_RESOLVER,
     loopbackHost: process.env.GROUP_LOOPBACK_HOST,
   },
+  grantsSource: pilotGrantsSource(process.env.PILOT_USER_ROLES),
   auth: buildAuth(),
 });
 

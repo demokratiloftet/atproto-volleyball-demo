@@ -4,11 +4,24 @@ import { roleLabel } from "../roles.ts";
 import styles from "./Page.module.css";
 
 /** The heading and short introduction at the top of a tab. */
-export function PageHeader({ title, intro }: { title: string; intro: string }) {
+export function PageHeader({
+  title,
+  intro,
+  action,
+}: {
+  title: string;
+  intro: string;
+  action?: ReactNode;
+}) {
   return (
     <div className={styles.header}>
-      <h2>{title}</h2>
-      <p className={styles.intro}>{intro}</p>
+      <div className={styles.headerText}>
+        <h2>{title}</h2>
+        <p className={styles.intro}>{intro}</p>
+      </div>
+      {action !== undefined && (
+        <div className={styles.headerAction}>{action}</div>
+      )}
     </div>
   );
 }

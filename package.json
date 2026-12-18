@@ -30,9 +30,10 @@
     "atproto-blob-proxy": "github:demokratiloftet/atproto-blob-proxy#4db219730666700aeceed515b857585c2298eeb0",
     "atproto-client": "github:demokratiloftet/atproto-client#efb5a033b529a84c4fd66390eb0597a33064b924",
     "atproto-groups": "github:demokratiloftet/atproto-groups#2ba55963b66c8ce4a85f48d9724a9b85e09e2531",
-    "atproto-identity": "github:demokratiloftet/atproto-identity#8b1faf6739af7d927973a00632e59d73fd95579d",
+    "atproto-identity": "github:demokratiloftet/atproto-identity#18c1360473307f80e934b72c4ba35c325d261891",
     "atproto-info": "github:demokratiloftet/atproto-info#8ecc79b472ff4b711459b1c1bc9b83540622fd1a",
     "atproto-posts": "github:demokratiloftet/atproto-posts#826bd4b69414aab7102a9d765788efd83dbffd0c",
+    "atproto-roles-client": "github:demokratiloftet/atproto-roles-client#862795bc81d5be8dce9773bfacf471eee7f43ce4",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
