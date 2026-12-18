@@ -10,8 +10,7 @@ import {
   createPdsProvisioner,
   type AuthContext,
 } from "atproto-identity";
-import { BOARD_SCOPE } from "./lib/group-board.ts";
-import { GROUP_SCOPE } from "./lib/groups.ts";
+import { BOARD_SCOPE, GROUP_SCOPE } from "atproto-groups";
 
 export function buildAuth(): AuthContext | undefined {
   const origin = process.env.APP_ORIGIN;

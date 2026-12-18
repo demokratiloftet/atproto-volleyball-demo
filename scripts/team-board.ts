@@ -5,8 +5,8 @@
 // `atgrp space create` does.
 
 import { createHash, generateKeyPairSync, randomUUID, sign } from "node:crypto";
-import { BOARD, SKEY } from "../server/lib/group-board.ts";
-import { createGroup } from "../server/lib/groups.ts";
+import { BOARD_KEY, BOARD_TYPE, createGroup } from "atproto-groups";
+import { publicFetch } from "atproto-identity";
 
 /** Everyone on the team reads; admins (the coaches) post. */
 const POLICY = {
@@ -54,12 +54,15 @@ export async function seedTeamBoard(
   pdsUrl: string,
   accessJwt: string,
 ): Promise<void> {
-  const group = createGroup({
-    group: process.env.GROUP,
-    plcUrl: process.env.GROUP_PLC_URL,
-    handleResolver: process.env.GROUP_HANDLE_RESOLVER,
-    loopbackHost: process.env.GROUP_LOOPBACK_HOST,
-  });
+  const group = createGroup(
+    {
+      group: process.env.GROUP,
+      plcUrl: process.env.GROUP_PLC_URL,
+      handleResolver: process.env.GROUP_HANDLE_RESOLVER,
+      loopbackHost: process.env.GROUP_LOOPBACK_HOST,
+    },
+    publicFetch,
+  );
   if (!group.configured) {
     console.log("No team group (GROUP), so no team board.");
     return;
@@ -116,7 +119,7 @@ export async function seedTeamBoard(
     .then((r) => r.json() as Promise<{ token: string }>);
 
   // ...the host lets them act as the group for the board's space...
-  const space = `at:space/${did}/${BOARD}/${SKEY}`;
+  const space = `at:space/${did}/${BOARD_TYPE}/${BOARD_KEY}`;
   const auth = await post(lxm, `Bearer ${service.token}`, {
     group: did,
     space,
@@ -134,7 +137,7 @@ export async function seedTeamBoard(
   const made = await post(
     "com.atproto.space.createSpace",
     `DPoP ${token}`,
-    { spaceType: BOARD, skey: SKEY, policy: POLICY },
+    { spaceType: BOARD_TYPE, skey: BOARD_KEY, policy: POLICY },
     token,
   );
   if (!made.ok) throw new Error(`createSpace: ${JSON.stringify(made.answer)}`);

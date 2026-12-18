@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { IncomingMessage } from "node:http";
 import { Readable } from "node:stream";
-import type { GroupLocation, GroupView } from "../lib/groups.ts";
+import type { GroupLocation, GroupView } from "atproto-groups";
 import { type BoardAccess, postMessage, readTeam } from "./team.ts";
 
 const COACH = "did:plc:coach";

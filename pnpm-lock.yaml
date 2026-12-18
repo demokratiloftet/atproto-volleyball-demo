@@ -16,18 +16,6 @@ importers:
 
   .:
     dependencies:
-      '@atproto-labs/did-resolver':
-        specifier: 0.4.1
-        version: 0.4.1
-      '@atproto/lex-client':
-        specifier: 0.7.4
-        version: 0.7.4
-      '@atproto/lex-schema':
-        specifier: 0.4.1
-        version: 0.4.1
-      '@atproto/lex-space':
-        specifier: 0.1.2
-        version: 0.1.2
       '@digdir/designsystemet-css':
         specifier: 1.25.0
         version: 1.25.0
@@ -40,6 +28,9 @@ importers:
       atproto-client:
         specifier: github:demokratiloftet/atproto-client#efb5a033b529a84c4fd66390eb0597a33064b924
         version: https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/efb5a033b529a84c4fd66390eb0597a33064b924
+      atproto-groups:
+        specifier: github:demokratiloftet/atproto-groups#2ba55963b66c8ce4a85f48d9724a9b85e09e2531
+        version: https://codeload.github.com/demokratiloftet/atproto-groups/tar.gz/2ba55963b66c8ce4a85f48d9724a9b85e09e2531
       atproto-identity:
         specifier: github:demokratiloftet/atproto-identity#8b1faf6739af7d927973a00632e59d73fd95579d
         version: https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/8b1faf6739af7d927973a00632e59d73fd95579d
@@ -606,6 +597,11 @@ packages:
     version: 0.1.0
     engines: {node: '>=24.16 <25', pnpm: '>=11 <12'}
 
+  atproto-groups@https://codeload.github.com/demokratiloftet/atproto-groups/tar.gz/2ba55963b66c8ce4a85f48d9724a9b85e09e2531:
+    resolution: {gitHosted: true, integrity: sha512-NzBQWt3tsUXLigqc7yebsa3a7jf0mnflQVjjNiyxNxnC2pN1SDMYrn+MEqfUk4j0A3L/+aKRUQR94Zu9OgIOqg==, tarball: https://codeload.github.com/demokratiloftet/atproto-groups/tar.gz/2ba55963b66c8ce4a85f48d9724a9b85e09e2531}
+    version: 0.1.0
+    engines: {node: '>=24.16 <25', pnpm: '>=11 <12'}
+
   atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/8b1faf6739af7d927973a00632e59d73fd95579d:
     resolution: {gitHosted: true, integrity: sha512-nmQBGTDsM1TwiSBKZcgYJbDxxRAcmxEDbizd0WlpJbZyMlvALnkZd78WShf6gbdkj9DJb1exqV51uj6y4TQcog==, tarball: https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/8b1faf6739af7d927973a00632e59d73fd95579d}
     version: 0.3.0
@@ -948,8 +944,8 @@ packages:
     resolution: {integrity: sha512-42AtmgqjV+X1VpdOfyTGOYRi0/zsoLqtXQckTmqTeybT+BDIbM/Guxo7x3pE2vtpr1ok6xRqM9OpBe+Jyoqyww==}
     engines: {node: '>=18'}
 
-  ws@8.23.2:
-    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
+  ws@8.23.3:
+    resolution: {integrity: sha512-ezVYJPCegmCKBHT601xMRCmEkPIfkpOPwDjbAtrqG2JTYl5BlJgC5EUDoHRCq81oSMoqA0Tr0S4pns1xtL+PSg==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -1234,7 +1230,7 @@ snapshots:
 
   '@atproto/ws-client@0.2.4':
     dependencies:
-      ws: 8.23.2
+      ws: 8.23.3
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -1491,6 +1487,16 @@ snapshots:
       '@atproto/crypto': 0.5.9
       '@atproto/space': 0.1.0
       zod: 4.6.7
+
+  atproto-groups@https://codeload.github.com/demokratiloftet/atproto-groups/tar.gz/2ba55963b66c8ce4a85f48d9724a9b85e09e2531:
+    dependencies:
+      '@atproto-labs/did-resolver': 0.4.1
+      '@atproto/lex-client': 0.7.4
+      '@atproto/lex-schema': 0.4.1
+      '@atproto/lex-space': 0.1.2
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
 
   atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/8b1faf6739af7d927973a00632e59d73fd95579d:
     dependencies:
@@ -1754,7 +1760,7 @@ snapshots:
       string-width: 7.2.0
       strip-ansi: 7.2.0
 
-  ws@8.23.2: {}
+  ws@8.23.3: {}
 
   y18n@5.0.8: {}
 

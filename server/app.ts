@@ -11,8 +11,13 @@ import { type BoardAccess, postMessage, readTeam } from "./routes/team.ts";
 import { createBlobProxy } from "atproto-blob-proxy";
 import { createNodeAdapter } from "atproto-blob-proxy/node";
 import { EVENT_CONTEXT } from "./event.ts";
-import { postToBoard, readBoard } from "./lib/group-board.ts";
-import { type GroupConfig, createGroup } from "./lib/groups.ts";
+import {
+  type GroupConfig,
+  createGroup,
+  postToBoard,
+  readBoard,
+} from "atproto-groups";
+import { publicFetch } from "atproto-identity";
 
 export function createApp(
   options: {
@@ -28,7 +33,7 @@ export function createApp(
   const publicDir = resolve(options.publicDir ?? "dist/client");
   const auth = options.auth;
   const getInfoCards = createInfoCards();
-  const team = createGroup(options.group ?? {});
+  const team = createGroup(options.group ?? {}, publicFetch);
   const boardAccess: BoardAccess = {
     viewer: (req) => auth?.service.current(req)?.did,
     account: (did) => auth!.atproto.client.restore(did),

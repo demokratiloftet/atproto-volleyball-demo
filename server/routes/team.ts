@@ -4,11 +4,12 @@
 import type { IncomingMessage } from "node:http";
 import type { TeamResponse } from "../api.ts";
 import {
+  type Account,
+  type Group,
   type postToBoard,
   type readBoard,
   isMessageText,
-} from "../lib/group-board.ts";
-import type { Account, Group } from "../lib/groups.ts";
+} from "atproto-groups";
 
 type Team = Pick<Group, "configured" | "read" | "locate">;
 
