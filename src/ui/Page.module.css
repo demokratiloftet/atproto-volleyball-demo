@@ -63,3 +63,24 @@
   font-size: 0.9rem;
   color: var(--muted);
 }
+
+/* LiveStatus */
+.live {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-size-2);
+  margin-bottom: var(--ds-size-3);
+}
+
+.liveText {
+  margin: 0;
+  color: var(--muted);
+}
+
+.liveOffline {
+  margin: 0;
+  color: var(--warning);
+  font-weight: var(--ds-font-weight-medium);
+}

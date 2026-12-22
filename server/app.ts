@@ -421,6 +421,7 @@ export function createApp(
         ".css": "text/css; charset=utf-8",
         ".svg": "image/svg+xml",
         ".png": "image/png",
+        ".webmanifest": "application/manifest+json",
       };
       if (!mime[extname(file)]) {
         json(404, { error: "Not found" });

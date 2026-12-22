@@ -6,6 +6,7 @@
 
 import { Avatar, Button, Dropdown, Input } from "@digdir/designsystemet-react";
 import { useCallback, useEffect, useState } from "react";
+import { clearOfflineData } from "../pwa.ts";
 import styles from "./UserMenu.module.css";
 
 const ALLOW_AT_LOGIN = import.meta.env.VITE_ALLOW_AT_LOGIN === "true";
@@ -111,6 +112,7 @@ export function UserMenu() {
 
   const logout = async () => {
     await fetch("/auth/logout", { method: "POST" });
+    await clearOfflineData();
     // Leaves nothing on the page that only the signed-in user may see.
     window.location.reload();
   };

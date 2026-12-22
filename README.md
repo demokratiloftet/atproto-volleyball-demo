@@ -159,6 +159,25 @@ after a sandbox restart.
 The seeded content is made up and has no phone numbers or passwords,
 even fake ones: info cards and posts are public records in a PDS, whoever the app shows them to.
 
+### Installable and offline
+
+The app can be added to a phone's home screen (`public/manifest.webmanifest`), and a service
+worker (`src/sw/sw.ts`, built to `/sw.js`) keeps it usable without a connection: it serves the
+last copy of the page, the board, Praktisk info and Kunnskapsbasen when the network fails. It
+never stores the team (`/api/team`), and the stored data is deleted on logout. The service worker
+is registered in production builds only, so to try it, run `pnpm build && pnpm start`.
+
+The board updates every minute while it is open, and when the app comes back to the screen.
+
+The icons in `public/icons/` are made from `icon.svg`. On macOS:
+
+```sh
+cd public/icons
+sips -s format png icon.svg --out icon-512.png
+sips -s format png -z 192 192 icon.svg --out icon-192.png
+sips -s format png -z 180 180 icon.svg --out apple-touch-icon.png
+```
+
 ### Theme
 
 The app uses a [Designsystemet](https://designsystemet.no) theme: navy

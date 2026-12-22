@@ -15,5 +15,7 @@
       "@digdir/designsystemet-css/theme"
     ]
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "vite.config.ts", "vite.sw.config.ts"],
+  // The service worker has its own, with the WebWorker lib.
+  "exclude": ["src/sw/sw.ts"]
 }

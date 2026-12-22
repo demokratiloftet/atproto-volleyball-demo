@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AddressInfo } from "node:net";
@@ -54,5 +54,26 @@ test("/api/* is reachable when auth is not configured", async () => {
   await withServer(server, async (origin) => {
     const r = await fetch(`${origin}/api/pds`);
     assert.notEqual(r.status, 401);
+  });
+});
+
+test("serves the web app manifest and the service worker", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "volleyball-public-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, "manifest.webmanifest"), "{}");
+  writeFileSync(join(dir, "sw.js"), "");
+  const server = createApp({ publicDir: dir });
+  await withServer(server, async (origin) => {
+    const manifest = await fetch(`${origin}/manifest.webmanifest`);
+    assert.equal(manifest.status, 200);
+    assert.equal(
+      manifest.headers.get("content-type"),
+      "application/manifest+json",
+    );
+    const sw = await fetch(`${origin}/sw.js`);
+    assert.equal(sw.status, 200);
+    assert.match(sw.headers.get("content-type") ?? "", /^text\/javascript/);
+    // Checked on every visit, so a new version is picked up.
+    assert.equal(sw.headers.get("cache-control"), "no-cache");
   });
 });

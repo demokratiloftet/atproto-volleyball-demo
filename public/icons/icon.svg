@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- App icon: a volleyball on the theme's navy. Full bleed, with the ball
+       inside the safe zone, so it also works as a maskable icon. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0B1A5E"/>
+      <stop offset="1" stop-color="#000335"/>
+    </linearGradient>
+    <radialGradient id="shade" cx="0.36" cy="0.3" r="0.78">
+      <stop offset="0.5" stop-color="#000335" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000335" stop-opacity="0.38"/>
+    </radialGradient>
+    <radialGradient id="shine" cx="0.34" cy="0.27" r="0.3">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="p0"><path d="M256 256 C326.0 221.0 331.0 131.0 256.0 86.0 A170 170 0 0 1 403.2 341.0 C326.8 383.5 251.3 334.1 256 256Z"/></clipPath>
+    <clipPath id="p1"><path d="M256 256 C251.3 334.1 326.8 383.5 403.2 341.0 A170 170 0 0 1 108.8 341.0 C110.2 253.5 190.7 212.9 256 256Z"/></clipPath>
+    <clipPath id="p2"><path d="M256 256 C190.7 212.9 110.2 253.5 108.8 341.0 A170 170 0 0 1 256.0 86.0 C331.0 131.0 326.0 221.0 256 256Z"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <ellipse cx="256" cy="450" rx="116" ry="13" fill="#000000" opacity="0.4"/>
+  <path d="M256 256 C326.0 221.0 331.0 131.0 256.0 86.0 A170 170 0 0 1 403.2 341.0 C326.8 383.5 251.3 334.1 256 256Z" fill="#FFFFFF"/>
+  <g clip-path="url(#p0)" fill="none" stroke="#000335" stroke-opacity="0.45" stroke-width="5">
+    <path d="M192.0 312.0 L304.0 256.0 C374.0 221.0 379.0 131.0 304.0 86.0 L304.0 26.0"/>
+    <path d="M240.0 312.0 L352.0 256.0 C422.0 221.0 427.0 131.0 352.0 86.0 L352.0 26.0"/>
+  </g>
+  <path d="M256 256 C251.3 334.1 326.8 383.5 403.2 341.0 A170 170 0 0 1 108.8 341.0 C110.2 253.5 190.7 212.9 256 256Z" fill="#2E8FD6"/>
+  <g clip-path="url(#p1)" fill="none" stroke="#000335" stroke-opacity="0.45" stroke-width="5">
+    <path d="M239.5 172.6 L232.0 297.6 C227.3 375.7 302.8 425.0 379.2 382.6 L431.2 412.6"/>
+    <path d="M215.5 214.1 L208.0 339.1 C203.3 417.3 278.8 466.6 355.2 424.1 L407.2 454.1"/>
+  </g>
+  <path d="M256 256 C190.7 212.9 110.2 253.5 108.8 341.0 A170 170 0 0 1 256.0 86.0 C331.0 131.0 326.0 221.0 256 256Z" fill="#CFE6F7"/>
+  <g clip-path="url(#p2)" fill="none" stroke="#000335" stroke-opacity="0.45" stroke-width="5">
+    <path d="M336.5 283.4 L232.0 214.4 C166.7 171.3 86.2 212.0 84.8 299.4 L32.8 329.4"/>
+    <path d="M312.5 241.9 L208.0 172.9 C142.7 129.7 62.2 170.4 60.8 257.9 L8.8 287.9"/>
+  </g>
+  <g fill="none" stroke="#000335" stroke-width="9" stroke-linecap="round">
+    <path d="M256.0 256.0 C326.0 221.0 331.0 131.0 256.0 86.0"/>
+    <path d="M256.0 256.0 C251.3 334.1 326.8 383.5 403.2 341.0"/>
+    <path d="M256.0 256.0 C190.7 212.9 110.2 253.5 108.8 341.0"/>
+  </g>
+  <circle cx="256" cy="256" r="170" fill="url(#shade)"/>
+  <circle cx="256" cy="256" r="170" fill="url(#shine)"/>
+  <circle cx="256" cy="256" r="170" fill="none" stroke="#000335" stroke-width="8"/>
+</svg>

@@ -1,6 +1,7 @@
 // Small building blocks shared by the tab pages.
 import {
   Alert,
+  Button,
   Heading,
   Paragraph,
   Spinner,
@@ -8,6 +9,7 @@ import {
 } from "@digdir/designsystemet-react";
 import type { ReactNode } from "react";
 import { roleLabel } from "../roles.ts";
+import { RefreshIcon } from "./icons.tsx";
 import styles from "./Page.module.css";
 
 /** The heading and short introduction at the top of a tab. */
@@ -182,5 +184,52 @@ export function TimeAgo({ iso }: { iso: string }) {
     <time dateTime={iso} title={absolute.format(date)}>
       {text}
     </time>
+  );
+}
+
+/** When live data was last fetched: "kl. 14:52" today, else with the day. */
+function updatedText(date: Date): string {
+  const days = daysAgo(date, new Date());
+  return days === 0
+    ? `kl. ${clock.format(date)}`
+    : days === 1
+      ? `i går ${clock.format(date)}`
+      : absolute.format(date);
+}
+
+/**
+ * When live content was last updated, and a button to update it now. Offline
+ * it says so, so old content is not taken for current.
+ */
+export function LiveStatus({
+  updatedAt,
+  offline,
+  refreshing,
+  onRefresh,
+}: {
+  updatedAt?: Date;
+  offline: boolean;
+  refreshing: boolean;
+  onRefresh: () => void;
+}) {
+  const time = updatedAt === undefined ? "" : ` ${updatedText(updatedAt)}`;
+  return (
+    <div className={styles.live}>
+      <Paragraph
+        data-size="sm"
+        className={offline ? styles.liveOffline : styles.liveText}
+      >
+        {offline ? `Frakoblet · sist oppdatert${time}` : `Oppdatert${time}`}
+      </Paragraph>
+      <Button
+        variant="tertiary"
+        data-size="sm"
+        onClick={onRefresh}
+        loading={refreshing}
+      >
+        {!refreshing && <RefreshIcon />}
+        Oppdater
+      </Button>
+    </div>
   );
 }

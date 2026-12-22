@@ -77,6 +77,11 @@
   padding-bottom: 3rem;
 }
 
+/* Shown while the device has no network. */
+.offline {
+  margin-bottom: var(--ds-size-4);
+}
+
 /* Footer */
 .footer {
   background: var(--surface);
