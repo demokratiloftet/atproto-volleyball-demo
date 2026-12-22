@@ -1,7 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import type { Announcement } from "../../server/api.ts";
-import type { Loadable } from "../ui/loadable.ts";
-import { AudienceTag, Notice, PageHeader, Tag, TimeAgo } from "../ui/Page.tsx";
+import { useLive } from "../ui/live.ts";
+import {
+  AudienceTag,
+  LiveStatus,
+  Notice,
+  PageHeader,
+  Tag,
+  TimeAgo,
+} from "../ui/Page.tsx";
 import { useSession } from "atproto-identity/client";
 import { hasRole } from "atproto-roles";
 import { useGrants } from "atproto-roles/client";
@@ -32,35 +39,25 @@ export type BoardItem = Announcement & {
   important?: boolean;
 };
 
-function useAnnouncements(): [Loadable<BoardItem[]>, () => void] {
-  const [state, setState] = useState<Loadable<BoardItem[]>>({
-    status: "loading",
-  });
-  const [nonce, setNonce] = useState(0);
-  const refresh = useCallback(() => setNonce((n) => n + 1), []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/announcements", { signal: controller.signal })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((data: Announcement[]) =>
-        setState({
-          status: "ready",
-          data: data.map((a) => ({ ...a, displayAuthor: "Arrangør" })),
-        }),
-      )
-      .catch(() => {
-        if (!controller.signal.aborted) setState({ status: "error" });
-      });
-    return () => controller.abort();
-  }, [nonce]);
-
-  return [state, refresh];
+/** The server's announcements, as the board shows them. */
+function toBoardItems(body: unknown): BoardItem[] {
+  if (!Array.isArray(body)) throw new Error("Expected a list of announcements");
+  return (body as Announcement[]).map((a) => ({
+    ...a,
+    displayAuthor: "Arrangør",
+  }));
 }
 
-/** Announcements from the organiser: pinned first, then newest first. */
+/**
+ * Announcements from the organiser: pinned first, then newest first. They
+ * update while the board is open, since they are often about changes on the
+ * day.
+ */
 export function Board() {
-  const [state, refresh] = useAnnouncements();
+  const { state, updatedAt, offline, refreshing, refresh } = useLive(
+    "/api/announcements",
+    toBoardItems,
+  );
   const session = useSession();
   const { grants } = useGrants();
   const isAdmin =
@@ -96,7 +93,15 @@ export function Board() {
       ) : state.status === "error" ? (
         <Notice kind="error">Kunne ikke hente kunngjøringer</Notice>
       ) : (
-        <Posts items={state.data} isAdmin={isAdmin} onDeleted={refresh} />
+        <>
+          <LiveStatus
+            updatedAt={updatedAt}
+            offline={offline}
+            refreshing={refreshing}
+            onRefresh={refresh}
+          />
+          <Posts items={state.data} isAdmin={isAdmin} onDeleted={refresh} />
+        </>
       )}
     </section>
   );

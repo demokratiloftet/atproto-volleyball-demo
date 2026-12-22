@@ -4,7 +4,10 @@
 !pnpm-workspace.yaml
 !tsconfig*.json
 !vite.config.ts
+!vite.sw.config.ts
 !index.html
+!public/
+!public/**
 !server/
 !server/**
 !src/

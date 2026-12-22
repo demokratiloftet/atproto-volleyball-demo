@@ -6,7 +6,8 @@ import { PdsStatus } from "./PdsStatus.tsx";
 import { TeamPage } from "./team/TeamPage.tsx";
 import { UserMenu } from "./user/UserMenu.tsx";
 import { BellIcon, BookIcon, InfoIcon, UsersIcon } from "./ui/icons.tsx";
-import { Heading } from "@digdir/designsystemet-react";
+import { Alert, Heading } from "@digdir/designsystemet-react";
+import { useOnline } from "./ui/live.ts";
 import styles from "./App.module.css";
 
 // On phones the tabs are a bar at the bottom of the screen, with an icon and
@@ -35,6 +36,7 @@ function placeFromHash(): { tab: TabId; detail?: string } {
 
 export function App() {
   const [{ tab, detail }, setPlace] = useState(placeFromHash);
+  const online = useOnline();
 
   useEffect(() => {
     const onHashChange = () => setPlace(placeFromHash());
@@ -89,6 +91,16 @@ export function App() {
       </nav>
 
       <main className={`container ${styles.main}`}>
+        {!online && (
+          <Alert
+            role="status"
+            data-color="warning"
+            data-size="sm"
+            className={styles.offline}
+          >
+            Du er frakoblet. Du ser det som sist ble hentet.
+          </Alert>
+        )}
         {tab === "tavle" && <Board />}
         {tab === "kunnskap" && <KnowledgeTab />}
         {tab === "info" && <InfoTab />}
