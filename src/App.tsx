@@ -35,7 +35,9 @@ export function App() {
 
   return (
     <>
-      <header className={styles.header}>
+      {/* Navy header. The dark colour scheme gives the buttons
+          and text in it light colours that read on navy. */}
+      <header className={styles.header} data-color-scheme="dark">
         <div className={`container ${styles.headerInner}`}>
           <div>
             <p className={styles.eyebrow}>Norgesmesterskap</p>

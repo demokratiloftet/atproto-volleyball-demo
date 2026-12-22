@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/@digdir/designsystemet@1.25.0/dist/config.schema.json",
+  "output": [{ "type": "css", "dir": "src/theme", "cleanDir": true }],
+  "themes": {
+    "customtheme": {
+      "colors": {
+        "accent": "#197ABC",
+        "brand1": "#000335",
+        "neutral": "#1F2133"
+      },
+      "typography": {
+        "fontFamily": "Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+      },
+      "borderRadius": 8
+    }
+  }
+}

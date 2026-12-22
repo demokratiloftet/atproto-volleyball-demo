@@ -159,6 +159,21 @@ after a sandbox restart.
 The seeded content is made up and has no phone numbers or passwords,
 even fake ones: info cards and posts are public records in a PDS, whoever the app shows them to.
 
+### Theme
+
+The app uses a [Designsystemet](https://designsystemet.no) theme: navy
+`#000335` (`brand1`, the header), blue `#197ABC` (`accent`, buttons and links), the Inter font
+and pill-shaped buttons. The colours are in `designsystemet.config.json`, and
+`src/theme/customtheme.css` is generated from it. Do not edit the CSS by hand. Change the config,
+then run:
+
+```sh
+npx @digdir/designsystemet@1.25.0
+```
+
+The app's own colours in `src/style.css` point at the theme's variables, so a new theme changes
+the whole app.
+
 ## Scripts
 
 ```sh

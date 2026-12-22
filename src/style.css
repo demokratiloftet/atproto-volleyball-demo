@@ -4,28 +4,32 @@
  * Nothing here is final.
  */
 :root {
-  --primary: #0b3d6e;
-  --primary-hover: #082d52;
-  --primary-tint: #eaf1f8;
-  --text: #1b1f24;
-  --text-soft: #3b4350;
-  --muted: #5d6673;
-  --border: #d5d9df;
-  --surface: #ffffff;
-  --bg: #f5f6f8;
-  --focus: #ffbf47;
-  --warning: #8a4100;
-  --warning-tint: #fdf0e1;
-  --success: #1d6b3a;
-  --success-tint: #e6f3ea;
-  --radius: 4px;
+  /* App colours come from the Designsystemet theme (src/theme/customtheme.css),
+   * so a new theme changes the whole app. Primary is the theme's navy;
+   * links use the accent blue of its buttons. */
+  --primary: var(--ds-color-brand1-base-default);
+  --primary-hover: var(--ds-color-brand1-base-hover);
+  --primary-tint: var(--ds-color-accent-surface-tinted);
+  --link: var(--ds-color-accent-text-subtle);
+  --link-hover: var(--ds-color-accent-text-default);
+  --text: var(--ds-color-neutral-text-default);
+  --text-soft: var(--ds-color-neutral-text-subtle);
+  --muted: var(--ds-color-neutral-text-subtle);
+  --border: var(--ds-color-neutral-border-subtle);
+  --surface: var(--ds-color-neutral-background-default);
+  --bg: var(--ds-color-neutral-background-tinted);
+  --warning: var(--ds-color-warning-text-default);
+  --warning-tint: var(--ds-color-warning-surface-tinted);
+  --success: var(--ds-color-success-text-default);
+  --success-tint: var(--ds-color-success-surface-tinted);
+  --radius: var(--ds-border-radius-md);
+  /* The header uses the dark colour scheme, which has its own brand1. These
+   * are set here, so the header keeps the light theme's navy. */
+  --header-bg: var(--ds-color-brand1-base-default);
+  --header-text: var(--ds-color-brand1-base-contrast-default);
+  --header-text-subtle: var(--ds-color-brand1-base-contrast-subtle);
 
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
+  font-family: var(--ds-font-family);
   color: var(--text);
   background: var(--bg);
   line-height: 1.55;
@@ -66,15 +70,22 @@ h4 {
 /* Plain links only. Designsystemet components rendered as links (a Button
  * with asChild, for example) have a class and keep their own colours. */
 a:not([class]) {
-  color: var(--primary);
+  color: var(--link);
 }
 
 a:not([class]):hover {
-  color: var(--primary-hover);
+  color: var(--link-hover);
+}
+
+/* Buttons are pill-shaped. */
+.ds-button {
+  border-radius: var(--ds-border-radius-full);
 }
 
 :focus-visible {
-  outline: 3px solid var(--focus);
+  /* The theme's focus colour, read where the focus is, so it also shows on
+   * the dark header. */
+  outline: 3px solid var(--ds-color-focus-outer);
   outline-offset: 2px;
 }
 
