@@ -20,6 +20,15 @@
   color: var(--muted);
 }
 
+/* The DID in the menu can be long; it wraps instead of widening the menu. */
+.menuDetail {
+  font-size: var(--ds-font-size-1);
+  color: var(--muted);
+  font-weight: normal;
+  max-width: 18rem;
+  overflow-wrap: anywhere;
+}
+
 .devLogin {
   display: flex;
   align-items: center;
@@ -27,7 +36,7 @@
 }
 
 @media (max-width: 720px) {
-  .who {
+  .user .who {
     display: none;
   }
 }

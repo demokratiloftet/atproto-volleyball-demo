@@ -120,8 +120,9 @@ code {
 }
 
 @media (max-width: 720px) {
+  /* In landscape, keep content clear of the notch. */
   .container {
-    padding-left: 1rem;
-    padding-right: 1rem;
+    padding-left: max(var(--ds-size-4), env(safe-area-inset-left));
+    padding-right: max(var(--ds-size-4), env(safe-area-inset-right));
   }
 }

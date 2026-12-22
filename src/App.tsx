@@ -1,17 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Board } from "./board/Board.tsx";
 import { InfoTab } from "./info/InfoTab.tsx";
 import { KnowledgeTab } from "./knowledge/KnowledgeTab.tsx";
 import { PdsStatus } from "./PdsStatus.tsx";
 import { TeamPage } from "./team/TeamPage.tsx";
 import { UserMenu } from "./user/UserMenu.tsx";
+import { BellIcon, BookIcon, InfoIcon, UsersIcon } from "./ui/icons.tsx";
+import { Heading } from "@digdir/designsystemet-react";
 import styles from "./App.module.css";
 
+// On phones the tabs are a bar at the bottom of the screen, with an icon and
+// the short label, so all four fit and are in reach of a thumb.
 const TABS = [
-  { id: "tavle", label: "Oppslagstavle" },
-  { id: "info", label: "Praktisk info" },
-  { id: "kunnskap", label: "Kunnskapsbasen" },
-  { id: "lag", label: "Mitt lag" },
+  { id: "tavle", label: "Oppslagstavle", short: "Tavle", Icon: BellIcon },
+  { id: "info", label: "Praktisk info", short: "Info", Icon: InfoIcon },
+  {
+    id: "kunnskap",
+    label: "Kunnskapsbasen",
+    short: "Kunnskap",
+    Icon: BookIcon,
+  },
+  { id: "lag", label: "Mitt lag", short: "Mitt lag", Icon: UsersIcon },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -33,6 +42,16 @@ export function App() {
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
+  // A new tab starts at its top. The browser only changes the hash, so it would
+  // otherwise keep the old tab's scroll position.
+  const place = detail === undefined ? tab : `${tab}/${detail}`;
+  const shown = useRef(place);
+  useEffect(() => {
+    if (shown.current === place) return;
+    shown.current = place;
+    window.scrollTo(0, 0);
+  }, [place]);
+
   return (
     <>
       {/* Navy header. The dark colour scheme gives the buttons
@@ -41,7 +60,10 @@ export function App() {
         <div className={`container ${styles.headerInner}`}>
           <div>
             <p className={styles.eyebrow}>Norgesmesterskap</p>
-            <h1 className={styles.title}>NM Regionlag Volleyball 2027</h1>
+            <Heading level={1} data-size="sm" className={styles.title}>
+              NM Regionlag <span className={styles.titleLong}>Volleyball </span>
+              2027
+            </Heading>
           </div>
           <UserMenu />
         </div>
@@ -49,14 +71,17 @@ export function App() {
 
       <nav className={styles.tabs} aria-label="Seksjoner">
         <ul className={`container ${styles.tabList}`}>
-          {TABS.map(({ id, label }) => (
+          {TABS.map(({ id, label, short, Icon }) => (
             <li key={id}>
               <a
                 href={`#${id}`}
                 aria-current={tab === id ? "page" : undefined}
                 className={styles.tab}
               >
-                {label}
+                <Icon className={styles.tabIcon} />
+                <span className={styles.tabLabel}>{label}</span>
+                {/* Only one label is displayed, so only it is read out. */}
+                <span className={styles.tabShort}>{short}</span>
               </a>
             </li>
           ))}
