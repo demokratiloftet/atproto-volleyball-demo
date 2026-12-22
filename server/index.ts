@@ -1,5 +1,5 @@
 import { createApp } from "./app.js";
-import { buildAuth } from "./auth-config.js";
+import { buildPilotAuth } from "./auth-config.js";
 import { pilotGrantsSource } from "./user-roles.js";
 
 const port = Number(process.env.PORT ?? 3000);
@@ -24,7 +24,7 @@ const server = createApp({
   plcUrl: process.env.PLC_URL,
   knowledgeRepos: parseRepos(process.env.KNOWLEDGE_REPOS),
   grantsSource: pilotGrantsSource(process.env.PILOT_USER_ROLES),
-  auth: buildAuth(),
+  auth: buildPilotAuth(),
 });
 
 server.listen(port, host, () =>
