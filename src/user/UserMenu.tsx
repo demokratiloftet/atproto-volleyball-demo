@@ -4,7 +4,7 @@
 // pilot PDS with a handle + password. Remove the fallback when Idrettens ID
 // is live in prod (LOFT-251).
 
-import { Avatar, Button, Input } from "@digdir/designsystemet-react";
+import { Avatar, Button, Dropdown, Input } from "@digdir/designsystemet-react";
 import { useCallback, useEffect, useState } from "react";
 import styles from "./UserMenu.module.css";
 
@@ -141,28 +141,33 @@ export function UserMenu() {
     );
   }
 
+  // The avatar opens a menu with who is signed in and "Logg ut", so the header
+  // stays one short line on a phone.
   if (state.kind === "signed-in") {
     return (
-      <div className={styles.user}>
-        {/* Placeholder avatar: last two chars of DID. Replaced with real
-            initials once we fetch NIF profile data (LOFT-247). */}
-        <Avatar aria-hidden data-size="sm" data-color="accent">
-          {state.did.slice(-2).toUpperCase()}
-        </Avatar>
-        <span className={styles.who}>
-          <span className={styles.name}>Logget inn</span>
-          <span className={styles.detail}>{state.did}</span>
-        </span>
-        <Button
-          type="button"
-          variant="secondary"
-          data-color="accent"
-          data-size="sm"
-          onClick={logout}
-        >
-          Logg ut
-        </Button>
-      </div>
+      <Dropdown.TriggerContext>
+        <Dropdown.Trigger variant="tertiary" icon aria-label="Brukermeny">
+          {/* Placeholder avatar: last two chars of DID. Replaced with real
+              initials once we fetch NIF profile data (LOFT-247). */}
+          <Avatar aria-hidden data-size="sm" data-color="accent">
+            {state.did.slice(-2).toUpperCase()}
+          </Avatar>
+        </Dropdown.Trigger>
+        {/* Light, though it opens from the dark header. */}
+        <Dropdown placement="bottom-end" data-color-scheme="light">
+          <Dropdown.Heading>
+            <span className={styles.who}>
+              Logget inn
+              <span className={styles.menuDetail}>{state.did}</span>
+            </span>
+          </Dropdown.Heading>
+          <Dropdown.List>
+            <Dropdown.Item>
+              <Dropdown.Button onClick={logout}>Logg ut</Dropdown.Button>
+            </Dropdown.Item>
+          </Dropdown.List>
+        </Dropdown>
+      </Dropdown.TriggerContext>
     );
   }
 

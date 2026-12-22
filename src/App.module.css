@@ -21,9 +21,8 @@
   color: var(--header-text-subtle);
 }
 
+/* Designsystemet's Heading, a step bolder on the navy header. */
 .title {
-  margin: 0;
-  font-size: 1.75rem;
   font-weight: 700;
 }
 
@@ -65,6 +64,12 @@
   font-weight: 600;
 }
 
+/* Icons and short labels are for the bottom bar on phones. */
+.tabIcon,
+.tabShort {
+  display: none;
+}
+
 /* Page */
 .main {
   flex: 1;
@@ -90,41 +95,90 @@
 }
 
 @media (max-width: 720px) {
-  /* A compact header on phones leaves more of the screen for content. */
+  /* A compact header on phones leaves more of the screen for content. With
+   * viewport-fit=cover the page runs under the status bar, so the header
+   * makes room for it. */
   .header {
-    padding: 0.75rem 0;
+    padding: calc(var(--ds-size-3) + env(safe-area-inset-top)) 0
+      var(--ds-size-3);
   }
 
-  .eyebrow {
-    font-size: 0.7rem;
-    margin-bottom: 0.1rem;
+  .eyebrow,
+  .titleLong {
+    display: none;
   }
 
   .title {
-    font-size: 1.2rem;
+    font-size: var(--ds-heading-xs-font-size);
   }
 
-  /* Tighter tabs, and a fade at the right edge that shows the row scrolls
-   * when the tabs do not all fit. */
-  .tabList {
-    gap: 1.25rem;
-    scrollbar-width: none;
-    mask-image: linear-gradient(
-      to right,
-      #000 calc(100% - 2.5rem),
-      transparent
-    );
+  /* The tabs become a bar fixed to the bottom of the screen, above the home
+   * indicator. Each tab takes an equal share, so all four always fit. */
+  .tabs {
+    position: fixed;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    border-bottom: 0;
+    border-top: var(--ds-border-width-default) solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
-  .tabList li:last-child {
-    padding-right: 2rem;
+  .tabs .tabList {
+    gap: 0;
+    overflow: visible;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  .tabList li {
+    flex: 1 1 0;
+    min-width: 0;
   }
 
   .tab {
-    font-size: 0.95rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-size-1);
+    min-height: var(--ds-size-14);
+    padding: var(--ds-size-2) var(--ds-size-1);
+    font-size: var(--ds-font-size-1);
+    line-height: var(--ds-line-height-sm);
+    border-bottom: 0;
+    border-top: 3px solid transparent;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .tab[aria-current="page"] {
+    border-top-color: var(--primary);
+  }
+
+  .tabIcon {
+    display: block;
+    width: var(--ds-size-6);
+    height: var(--ds-size-6);
+  }
+
+  .tabLabel {
+    display: none;
+  }
+
+  .tabShort {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .main {
     padding-top: 1.5rem;
+  }
+
+  /* Room below the footer for the tab bar, so nothing ends up behind it. */
+  .footer {
+    padding-bottom: calc(var(--ds-size-15) + env(safe-area-inset-bottom));
   }
 }
