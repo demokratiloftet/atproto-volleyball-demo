@@ -1,4 +1,5 @@
 import { listPostsFromRepos, resolveProfiles } from "atproto-posts/server";
+import { didFromUri } from "atproto-posts";
 import type { KnowledgeResponse } from "../api.ts";
 import { atprotoClient } from "../atproto.ts";
 
@@ -35,10 +36,4 @@ export async function listKnowledge(
   const { profiles } = await resolveProfiles(client, { repos: authors });
 
   return { posts: normalised, profiles };
-}
-
-/** `at://did:plc:xxx/collection/rkey` → `did:plc:xxx`. */
-function didFromUri(uri: string): string | undefined {
-  const match = /^at:\/\/(did:(?:plc|web):[^/]+)\//.exec(uri);
-  return match?.[1];
 }

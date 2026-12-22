@@ -1,19 +1,19 @@
 allowBuilds:
   # atproto-client is a TypeScript package installed from git. Its `prepare`
   # script runs `tsc` to compile dist/ before consumers import it.
-  atproto-client@https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/efb5a033b529a84c4fd66390eb0597a33064b924: true
+  atproto-client@https://codeload.github.com/demokratiloftet/atproto-client/tar.gz/95328889d14eae6b6a8c3a3fabe6ea730ed9544b: true
   # atproto-blob-proxy: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
-  atproto-blob-proxy@https://codeload.github.com/demokratiloftet/atproto-blob-proxy/tar.gz/4db219730666700aeceed515b857585c2298eeb0: true
+  atproto-blob-proxy@https://codeload.github.com/demokratiloftet/atproto-blob-proxy/tar.gz/ccf6634ed849d7e0f013d2fca2eb33d13629d2f8: true
   # atproto-groups: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
   atproto-groups@https://codeload.github.com/demokratiloftet/atproto-groups/tar.gz/80173fe29eddffc6bda8740b2cddb4dae8ff478b: true
   # atproto-identity: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
-  atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/18c1360473307f80e934b72c4ba35c325d261891: true
+  atproto-identity@https://codeload.github.com/demokratiloftet/atproto-identity/tar.gz/b51c1395aef47419cb6ca2225760001c3ecbbaa9: true
   # atproto-info: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
-  atproto-info@https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/8ecc79b472ff4b711459b1c1bc9b83540622fd1a: true
+  atproto-info@https://codeload.github.com/demokratiloftet/atproto-info/tar.gz/e04c0755a644d872c80a0f31200917c49ebf8179: true
   # atproto-posts: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
-  atproto-posts@https://codeload.github.com/demokratiloftet/atproto-posts/tar.gz/826bd4b69414aab7102a9d765788efd83dbffd0c: true
-  # atproto-roles-client: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
-  atproto-roles-client@https://codeload.github.com/demokratiloftet/atproto-roles/tar.gz/862795bc81d5be8dce9773bfacf471eee7f43ce4: true
+  atproto-posts@https://codeload.github.com/demokratiloftet/atproto-posts/tar.gz/37f48a016b461b093202b44216f9b965077e30af: true
+  # atproto-roles: same pattern. `prepare` runs `pnpm build` (tsc) to compile src/ → dist/.
+  atproto-roles@https://codeload.github.com/demokratiloftet/atproto-roles/tar.gz/00232b63c59b3c247150841073d25d2f06be0ba7: true
   core-js: false
 
 # Pin atproto-client's transitive deps to the versions its own pnpm-lock.yaml
