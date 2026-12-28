@@ -5,6 +5,9 @@ import { KnowledgeTab } from "./knowledge/KnowledgeTab.tsx";
 import { PdsStatus } from "./PdsStatus.tsx";
 import { TeamPage } from "./team/TeamPage.tsx";
 import { UserMenu } from "./user/UserMenu.tsx";
+import { SignInPage } from "./user/SignInPage.tsx";
+import { useAuth } from "./user/auth.tsx";
+import { Notice } from "./ui/Page.tsx";
 import { BellIcon, BookIcon, InfoIcon, UsersIcon } from "./ui/icons.tsx";
 import { Alert, Heading } from "@digdir/designsystemet-react";
 import { useOnline } from "./ui/live.ts";
@@ -37,6 +40,7 @@ function placeFromHash(): { tab: TabId; detail?: string } {
 export function App() {
   const [{ tab, detail }, setPlace] = useState(placeFromHash);
   const online = useOnline();
+  const { state: auth } = useAuth();
 
   useEffect(() => {
     const onHashChange = () => setPlace(placeFromHash());
@@ -53,6 +57,25 @@ export function App() {
     shown.current = place;
     window.scrollTo(0, 0);
   }, [place]);
+
+  // The app is closed (LOFT-261): every tab needs a login. Until we know who
+  // this is, nothing is drawn, so the tabs never flash up for someone who then
+  // has to log in.
+  if (auth.kind === "loading") {
+    return (
+      <main className={`container ${styles.main}`}>
+        <Notice kind="loading">Laster…</Notice>
+      </main>
+    );
+  }
+  if (auth.kind === "anonymous" || auth.kind === "onboarding") {
+    return (
+      <>
+        <SignInPage />
+        <Footer />
+      </>
+    );
+  }
 
   return (
     <>
@@ -107,12 +130,18 @@ export function App() {
         {tab === "lag" && <TeamPage chosen={detail} />}
       </main>
 
-      <footer className={styles.footer}>
-        <div className={`container ${styles.footerInner}`}>
-          <span>Pilot v0.1 · Demokratiløftet</span>
-          <PdsStatus />
-        </div>
-      </footer>
+      <Footer />
     </>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className={styles.footer}>
+      <div className={`container ${styles.footerInner}`}>
+        <span>Pilot v0.1 · Demokratiløftet</span>
+        <PdsStatus />
+      </div>
+    </footer>
   );
 }

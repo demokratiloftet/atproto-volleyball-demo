@@ -1,0 +1,65 @@
+/* The navy of the header, over the whole screen, with the login card on it. */
+.screen {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: var(--ds-size-10) var(--ds-size-4);
+  background:
+    radial-gradient(
+      ellipse at 50% 35%,
+      color-mix(in srgb, var(--header-text) 10%, transparent),
+      transparent 60%
+    ),
+    var(--header-bg);
+  color: var(--header-text);
+}
+
+.panel {
+  width: 100%;
+  max-width: 24rem;
+  text-align: center;
+}
+
+.logo {
+  display: block;
+  margin: 0 auto var(--ds-size-5);
+  border-radius: 22%;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--header-text) 20%, transparent);
+}
+
+.title {
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+.meta {
+  margin: var(--ds-size-2) 0 var(--ds-size-8);
+  color: var(--header-text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-size-4);
+  text-align: start;
+  box-shadow: var(--ds-shadow-lg);
+}
+
+.action {
+  align-self: flex-start;
+}
+
+@media (max-width: 720px) {
+  .screen {
+    align-items: flex-start;
+    padding-top: var(--ds-size-12);
+  }
+}
+
+/* The space kept for the scrollbar is painted as the browser's track: navy
+ * here, so it is not a light strip down the side of the navy screen. */
+:global(html):has(.screen) {
+  scrollbar-color: var(--header-text-subtle) var(--header-bg);
+}

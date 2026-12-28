@@ -7,16 +7,19 @@ import {
   Button,
   Card,
   Checkbox,
+  Details,
   Field,
   Heading,
   Label,
   Paragraph,
   Textarea,
 } from "@digdir/designsystemet-react";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type SubmitEvent, useCallback, useEffect, useState } from "react";
 import type { PostMessageRequest, TeamResponse } from "../../server/api.ts";
 import type { Loadable } from "../ui/loadable.ts";
-import { ComingSoon, Notice, PageHeader, Tag, TimeAgo } from "../ui/Page.tsx";
+import { useReturnFocus } from "../ui/focus.ts";
+import { reportSignedOut, signOut } from "../user/auth.tsx";
+import { EmptyState, Notice, PageHeader, Tag, TimeAgo } from "../ui/Page.tsx";
 import styles from "./TeamPage.module.css";
 
 type TeamMessage = {
@@ -34,7 +37,7 @@ type Team = {
   teams: { did: string; name: string }[];
   /** Newest first, as the server sends them. */
   messages: TeamMessage[];
-  members: { name: string; role?: string }[];
+  members: { did: string; name: string; role?: string }[];
 };
 
 /** What it takes to post. */
@@ -43,7 +46,8 @@ type Compose = { post: (message: PostMessageRequest) => Promise<void> };
 /** What the page shows: a team, or why there is none to show. */
 type TeamState =
   | { status: "member"; team: Team; canPost: boolean; hasBoard: boolean }
-  | { status: "signed-out" }
+  /** The server no longer takes the login the page has. */
+  | { status: "session-ended" }
   | Exclude<TeamResponse, { status: "member" }>;
 
 /** The team group as the page shows it. */
@@ -59,13 +63,33 @@ function toState(body: TeamResponse): TeamState {
       teams: body.teams,
       messages: body.board?.messages ?? [],
       members: body.members.map((member) => ({
-        name: member.handle ?? member.did,
-        role:
-          member.roles.join(", ") +
-          (member.confirmed ? "" : " (ikke bekreftet)"),
+        did: member.did,
+        name: member.name ?? member.handle ?? member.did,
+        role: roleText(member.roles, member.confirmed),
       })),
     },
   };
+}
+
+// The group host names its roles in English. Others are shown as they are.
+const ROLE_LABELS: Record<string, string> = {
+  admin: "Administrator",
+  member: "Medlem",
+};
+
+/**
+ * A member's roles as the list shows them: "Administrator", not "Admin,
+ * Member", since everyone on the list is a member. Someone the team has added
+ * who has not said yes in their own account yet is marked, so a list that
+ * looks complete is not taken for one.
+ */
+function roleText(roles: readonly string[], confirmed: boolean): string {
+  const labels = roles.map((role) => ROLE_LABELS[role.toLowerCase()] ?? role);
+  const shown =
+    labels.length > 1 ? labels.filter((label) => label !== "Medlem") : labels;
+  const text = shown.join(", ");
+  if (confirmed) return text;
+  return text ? `${text} · har ikke bekreftet ennå` : "Har ikke bekreftet ennå";
 }
 
 /** The team `chosen`, or else the user's first, from the server. */
@@ -82,7 +106,11 @@ function useTeam(
     fetch(`/api/team${query}`, { signal: controller.signal })
       .then(async (res) => {
         if (res.status === 401) {
-          setState({ status: "ready", data: { status: "signed-out" } });
+          // Signed out after all: the app shows the way in instead of this
+          // page. Still signed in as far as the app knows, but the server
+          // disagrees: this page says so, and offers to log in again.
+          reportSignedOut();
+          setState({ status: "ready", data: { status: "session-ended" } });
           return;
         }
         if (!res.ok) throw new Error(`Failed to load team: ${res.status}`);
@@ -138,31 +166,53 @@ export function TeamPage({ chosen }: { chosen?: string }) {
 function TeamView({ state, post }: { state: TeamState } & Compose) {
   switch (state.status) {
     case "none":
-      return <ComingSoon>Lagsiden lages når grupper er på plass.</ComingSoon>;
-    case "signed-out":
-      return <Notice kind="empty">Logg inn for å se laget ditt.</Notice>;
+      return (
+        <EmptyState title="Lagsiden kommer">
+          Her vil du se beskjeder fra laget ditt og hvem som er med.
+        </EmptyState>
+      );
+    case "session-ended":
+      return (
+        <EmptyState
+          title="Du må logge inn på nytt"
+          action={
+            <Button variant="secondary" onClick={() => void signOut()}>
+              Logg inn på nytt
+            </Button>
+          }
+        >
+          Innloggingen din gjelder ikke lenger, så laget ditt kan ikke vises.
+        </EmptyState>
+      );
     case "not-member":
       return (
-        <Notice kind="empty">
-          Du er ikke med i et lag. Lagsiden vises for spillere og trenere som er
-          knyttet til et lag.
-        </Notice>
+        <EmptyState title="Du er ikke med på et lag">
+          Her ser spillere og trenere beskjeder fra laget sitt og hvem som er
+          med. Er du spiller eller trener, kan lagleder legge deg til laget. Har
+          du spørsmål, kan du gå til sekretariatet, som du finner under{" "}
+          <a href="#info">Praktisk info</a>.
+        </EmptyState>
       );
     case "member":
       return (
         <>
           <TeamPicker did={state.team.did} teams={state.team.teams} />
-          <TeamContent {...state} post={post} />
+          {/* Another team starts afresh, with the form closed. */}
+          <TeamContent key={state.team.did} {...state} post={post} />
         </>
       );
   }
 }
 
-function ComposeForm({ team, post }: { team: string } & Compose) {
+function ComposeForm({
+  team,
+  post,
+  onDone,
+}: { team: string; onDone: () => void } & Compose) {
   const [status, setStatus] = useState<"idle" | "sending" | "failed">("idle");
   const disabled = status === "sending";
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
@@ -175,6 +225,7 @@ function ComposeForm({ team, post }: { team: string } & Compose) {
       });
       form.reset();
       setStatus("idle");
+      onDone();
     } catch {
       setStatus("failed");
     }
@@ -191,6 +242,8 @@ function ComposeForm({ team, post }: { team: string } & Compose) {
             maxLength={2000}
             required
             disabled={disabled}
+            // Opened by "Ny beskjed": writing is what comes next.
+            autoFocus
           />
         </Field>
         <div className={styles.composeRow}>
@@ -200,9 +253,19 @@ function ComposeForm({ team, post }: { team: string } & Compose) {
             label="Marker som viktig"
             disabled={disabled}
           />
-          <Button type="submit" disabled={disabled}>
-            {disabled ? "Publiserer…" : "Publiser til laget"}
-          </Button>
+          <div className={styles.composeActions}>
+            <Button type="submit" disabled={disabled}>
+              {disabled ? "Publiserer…" : "Publiser til laget"}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={onDone}
+              disabled={disabled}
+            >
+              Avbryt
+            </Button>
+          </div>
         </div>
         {status === "failed" && (
           <Paragraph role="alert" className={styles.composeError}>
@@ -252,20 +315,42 @@ function TeamContent({
   canPost: boolean;
   hasBoard: boolean;
 } & Compose) {
+  // The form opens from a button, so on a phone the messages are what shows
+  // first, not an empty form.
+  const [composing, setComposing] = useState(false);
+  const newButton = useReturnFocus<HTMLButtonElement>(composing);
+
   return (
     <div className={styles.layout}>
       <div>
         <div className={styles.teamHead}>
-          <Heading level={3} data-size="xs">
-            {team.name}
-          </Heading>
-          <p className={styles.teamMeta}>
-            Du er medlem · {team.members.length} personer ·{" "}
-            <Tag tone="neutral">Lukket gruppe</Tag>
-          </p>
+          <div>
+            <Heading level={3} data-size="xs">
+              {team.name}
+            </Heading>
+            <p className={styles.teamMeta}>
+              Du er medlem · {team.members.length} personer ·{" "}
+              <Tag tone="neutral">Lukket gruppe</Tag>
+            </p>
+          </div>
+          {canPost && !composing && (
+            <Button
+              ref={newButton}
+              data-size="sm"
+              onClick={() => setComposing(true)}
+            >
+              Ny beskjed
+            </Button>
+          )}
         </div>
 
-        {canPost && <ComposeForm key={team.did} team={team.did} post={post} />}
+        {canPost && composing && (
+          <ComposeForm
+            team={team.did}
+            post={post}
+            onDone={() => setComposing(false)}
+          />
+        )}
 
         {!hasBoard ? (
           <Notice kind="error">Kunne ikke hente beskjedene til laget</Notice>
@@ -295,23 +380,38 @@ function TeamContent({
         )}
       </div>
 
-      <Card asChild>
-        <aside aria-labelledby="members-heading">
-          <Heading id="members-heading" level={3} data-size="2xs">
-            Medlemmer
-          </Heading>
-          <ul className={styles.memberList}>
-            {team.members.map((member) => (
-              <li key={member.name} className={styles.member}>
-                <span className={styles.memberName}>{member.name}</span>
-                {member.role !== undefined && (
-                  <span className={styles.memberRole}>{member.role}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </aside>
-      </Card>
+      <Members members={team.members} />
     </div>
+  );
+}
+
+/**
+ * The member list, folded away on phones, where it sits below the messages,
+ * and open beside them on wider screens.
+ */
+function Members({ members }: Pick<Team, "members">) {
+  const [wide] = useState(
+    () => window.matchMedia("(min-width: 721px)").matches,
+  );
+  return (
+    <Card asChild>
+      <aside aria-label="Medlemmer">
+        <Details defaultOpen={wide}>
+          <Details.Summary>Medlemmer ({members.length})</Details.Summary>
+          <Details.Content>
+            <ul className={styles.memberList}>
+              {members.map((member) => (
+                <li key={member.did} className={styles.member}>
+                  <span className={styles.memberName}>{member.name}</span>
+                  {member.role !== undefined && (
+                    <span className={styles.memberRole}>{member.role}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Details.Content>
+        </Details>
+      </aside>
+    </Card>
   );
 }

@@ -1,42 +1,20 @@
-.user {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
 .who {
   display: flex;
   flex-direction: column;
   line-height: 1.3;
 }
 
-.name {
-  font-weight: 600;
-  font-size: 0.9rem;
-}
-
-.detail {
-  font-size: 0.8rem;
+.menuLabel {
+  font-size: var(--ds-font-size-1);
   color: var(--muted);
+  font-weight: normal;
 }
 
-/* The DID in the menu can be long; it wraps instead of widening the menu. */
+/* A handle can be long; it wraps instead of widening the menu. */
 .menuDetail {
   font-size: var(--ds-font-size-1);
   color: var(--muted);
   font-weight: normal;
   max-width: 18rem;
   overflow-wrap: anywhere;
-}
-
-.devLogin {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-@media (max-width: 720px) {
-  .user .who {
-    display: none;
-  }
 }

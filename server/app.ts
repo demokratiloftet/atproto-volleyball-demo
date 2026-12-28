@@ -10,6 +10,9 @@ import {
 } from "atproto-roles/server";
 import { listAnnouncements } from "./routes/announcements.ts";
 import { listKnowledge } from "./routes/knowledge.ts";
+import { readMe } from "./routes/me.ts";
+import { profileNames } from "./lib/profile-names.ts";
+import { repoHandle } from "./lib/repo-handles.ts";
 import {
   type BoardAccess,
   postMessage,
@@ -90,12 +93,6 @@ export function createApp(
         ),
       )
     : undefined;
-  const boardAccess: BoardAccess = {
-    viewer: (req) => auth?.service.current(req)?.did,
-    account: (did) => auth!.atproto.client.restore(did),
-    read: readBoard,
-    post: postToBoard,
-  };
   const serveBlob = options.pdsUrl
     ? createNodeAdapter(createBlobProxy({ pds: options.pdsUrl }))
     : undefined;
@@ -105,6 +102,17 @@ export function createApp(
   const atproto = options.pdsUrl
     ? createAtprotoClient({ url: options.pdsUrl })
     : undefined;
+  const names = atproto ? profileNames(atproto) : async () => ({});
+  const boardAccess: BoardAccess = {
+    viewer: (req) => auth?.service.current(req)?.did,
+    account: (did) => auth!.atproto.client.restore(did),
+    read: readBoard,
+    post: postToBoard,
+    names,
+  };
+  const handleOf = options.pdsUrl
+    ? repoHandle(options.pdsUrl)
+    : async () => undefined;
   // GET /api/me/grants: serves whatever `grantsSource` produces for the
   // signed-in user. The browser's useGrants() hook calls this. Mounted only
   // when both auth and a grants source are configured.
@@ -321,6 +329,16 @@ export function createApp(
         return;
       }
 
+      if (url.pathname === "/api/me") {
+        const session = auth?.service.current(req);
+        if (!session) {
+          json(401, { error: "Authentication required" });
+          return;
+        }
+        json(200, await readMe(session.did, { names, handle: handleOf }));
+        return;
+      }
+
       if (url.pathname === "/api/me/grants") {
         if (!serveGrants) {
           json(501, { error: "Grants not configured" });
@@ -346,7 +364,11 @@ export function createApp(
         try {
           json(
             200,
-            await listKnowledge(options.pdsUrl, options.knowledgeRepos),
+            await listKnowledge(
+              options.pdsUrl,
+              options.knowledgeRepos,
+              grantsSource,
+            ),
           );
         } catch {
           json(502, { error: "Could not reach the PDS" });

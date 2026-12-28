@@ -1,5 +1,7 @@
 import { listPostsFromRepos, resolveProfiles } from "atproto-posts/server";
 import { didFromUri } from "atproto-posts";
+import { rolesOf } from "atproto-roles";
+import type { GrantsSource } from "atproto-roles/server";
 import type { KnowledgeResponse } from "../api.ts";
 import { atprotoClient } from "../atproto.ts";
 
@@ -10,12 +12,17 @@ import { atprotoClient } from "../atproto.ts";
  */
 export const KNOWLEDGE_CONTEXT = "knowledge-base";
 
+/**
+ * `grants` gives each author's roles, so readers can see who wrote a post: a
+ * coach, a physiotherapist. Without it, `roles` is empty.
+ */
 export async function listKnowledge(
   pdsUrl?: string,
   repos?: readonly string[],
+  grants?: GrantsSource,
 ): Promise<KnowledgeResponse> {
   if (!pdsUrl || !repos || repos.length === 0)
-    return { posts: [], profiles: {} };
+    return { posts: [], profiles: {}, roles: {} };
 
   const client = atprotoClient(pdsUrl);
   const { posts } = await listPostsFromRepos(client, {
@@ -33,7 +40,30 @@ export async function listKnowledge(
   }));
 
   const authors = [...new Set(normalised.map((p) => p.author))];
-  const { profiles } = await resolveProfiles(client, { repos: authors });
+  const [{ profiles }, roles] = await Promise.all([
+    resolveProfiles(client, { repos: authors }),
+    authorRoles(authors, grants),
+  ]);
 
-  return { posts: normalised, profiles };
+  return { posts: normalised, profiles, roles };
+}
+
+/** The roles of each of `authors` that has any. A failed lookup gives none. */
+async function authorRoles(
+  authors: readonly string[],
+  grants: GrantsSource | undefined,
+): Promise<Record<string, string[]>> {
+  if (!grants) return {};
+  const entries = await Promise.all(
+    authors.map(async (did) => {
+      try {
+        const held = rolesOf(await grants(did), did);
+        const roles = [...new Set(held.map(({ role }) => role))];
+        return [did, roles] as const;
+      } catch {
+        return [did, [] as string[]] as const;
+      }
+    }),
+  );
+  return Object.fromEntries(entries.filter(([, roles]) => roles.length > 0));
 }

@@ -12,6 +12,16 @@ export type PdsStatusResponse = {
   inviteRequired?: boolean;
 };
 
+/**
+ * `GET /api/me`: who is signed in, as people read it. `name` is the display
+ * name from their profile, `handle` their handle; either can be missing.
+ */
+export type MeResponse = {
+  did: string;
+  name?: string;
+  handle?: string;
+};
+
 /** One item of `GET /api/announcements`, newest first. `author` is the DID of
  *  the publishing repo — needed so the browser can build `/api/blob` URLs for
  *  attached images. */
@@ -50,6 +60,8 @@ export type TeamResponse =
       teams: { did: string; name: string }[];
       members: {
         did: string;
+        /** The display name from their profile, if they have one. */
+        name?: string;
         handle?: string;
         roles: string[];
         confirmed: boolean;
@@ -58,7 +70,7 @@ export type TeamResponse =
       board: {
         /** Whether the signed-in user may post. */
         canPost: boolean;
-        /** Newest first. `author` is a handle, or else a DID. */
+        /** Newest first. `author` is a display name, a handle, or else a DID. */
         messages: {
           uri: string;
           author: string;
@@ -82,9 +94,12 @@ export type PostMessageRequest = {
 /**
  * `GET /api/knowledge-base`: posts newest first and author profiles for
  * display-name resolution. Image blobs are fetched through `/api/blob` so
- * the browser never needs direct access to the PDS.
+ * the browser never needs direct access to the PDS. `roles` holds the roles
+ * each author has been given in the app, by DID, so readers can see who is
+ * a coach or a physiotherapist.
  */
 export type KnowledgeResponse = {
   posts: Post[];
   profiles: Record<string, Profile>;
+  roles: Record<string, string[]>;
 };

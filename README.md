@@ -97,6 +97,7 @@ the fixture password on the PDS's own page.
 ```
 server/
   routes/     App-specific: which collections and accounts, record shapes, ordering.
+  lib/        Reusable, with no volleyball terms: display names and handles.
   api.ts      JSON shapes the API returns. Types only, shared with the UI.
   app.ts      HTTP server and routes
   dev.ts      Development entry

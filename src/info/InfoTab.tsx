@@ -5,7 +5,8 @@
 import type { InfoCard } from "atproto-info";
 import { type LoadInfoCards, useInfoForContext } from "atproto-info/client";
 import { useGrants } from "atproto-roles/client";
-import { roleLabel } from "../roles.ts";
+import { currentRoles, roleLabel } from "../roles.ts";
+import { reportSignedOut, useAuth } from "../user/auth.tsx";
 import { InfoPage } from "./InfoPage.tsx";
 import type { InfoResponse } from "../../server/api.ts";
 import { EVENT_CONTEXT } from "../../server/event.ts";
@@ -20,6 +21,7 @@ const loadInfoCards: LoadInfoCards = async (context, signal) => {
   const res = await fetch(`/api/info?context=${encodeURIComponent(context)}`, {
     signal,
   });
+  if (res.status === 401) reportSignedOut();
   if (!res.ok) {
     throw new Error(
       `Failed to load info cards: ${res.status} ${res.statusText}`,
@@ -42,9 +44,16 @@ function addressOf(card: InfoCard): string | undefined {
 
 export function InfoTab() {
   const { grants } = useGrants();
+  const { state: auth } = useAuth();
+  // Only roles held now: an expired grant neither shows a card nor says
+  // "For deg som …".
+  const viewerRoles = currentRoles(
+    grants,
+    auth.kind === "signed-in" ? auth.did : undefined,
+  );
   const { sections, loading, error } = useInfoForContext(EVENT_CONTEXT, {
     load: loadInfoCards,
-    hasRole: (role) => grants?.some((g) => g.role === role) ?? false,
+    hasRole: (role) => viewerRoles.includes(role),
     sectionOrder: SECTION_ORDER,
   });
 
@@ -54,6 +63,7 @@ export function InfoTab() {
       loading={loading}
       error={error !== undefined}
       roleLabel={roleLabel}
+      viewerRoles={viewerRoles}
       addressOf={addressOf}
     />
   );

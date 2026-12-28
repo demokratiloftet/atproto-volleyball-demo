@@ -1,9 +1,16 @@
 import { useEffect, useState } from "react";
 import type { PdsStatusResponse } from "../server/api.ts";
 
-type PdsState = "loading" | "available" | "unavailable" | "not-configured";
+type PdsState =
+  | "loading"
+  | "available"
+  | "unavailable"
+  | "not-configured"
+  /** Not signed in, so the server does not say. */
+  | "unknown";
 
-const LABELS: Record<PdsState, string> = {
+// Nothing is shown for "unknown".
+const LABELS: Record<Exclude<PdsState, "unknown">, string> = {
   loading: "sjekker…",
   available: "tilkoblet",
   unavailable: "utilgjengelig",
@@ -17,15 +24,17 @@ export function PdsStatus() {
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     fetch("/api/pds")
-      .then((r) => r.json() as Promise<PdsStatusResponse>)
-      .then((data) => {
+      .then(async (r) => {
+        if (r.status === 401) return setPds("unknown");
+        if (!r.ok) return setPds("unavailable");
+        const data = (await r.json()) as PdsStatusResponse;
         if (!data.configured) setPds("not-configured");
         else setPds(data.available ? "available" : "unavailable");
       })
       .catch(() => setPds("unavailable"));
   }, []);
 
-  if (!import.meta.env.DEV) return null;
+  if (!import.meta.env.DEV || pds === "unknown") return null;
 
   return (
     <span>

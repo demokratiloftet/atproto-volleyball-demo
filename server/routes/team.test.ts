@@ -223,3 +223,18 @@ test("refuses what isn't a message", async () => {
   assert.equal(await post(request({ text: "x" }, "text/plain")), 415);
   assert.deepEqual(posted, []);
 });
+
+test("members and authors are shown by name where they have one", async () => {
+  const { access } = accessAs(PLAYER);
+  access.names = async (dids) => {
+    assert.deepEqual(dids, [COACH, PLAYER]);
+    return { [COACH]: "Kari Trener" };
+  };
+  const body = await readTeam(findTeams, access, request());
+  assert.equal(body?.status, "member");
+  assert.deepEqual(
+    body.members.map((m) => m.name ?? m.handle),
+    ["Kari Trener", "player.test"],
+  );
+  assert.equal(body.board?.messages[0].author, "Kari Trener");
+});

@@ -34,6 +34,9 @@
   background: var(--bg);
   line-height: 1.55;
   -webkit-text-size-adjust: 100%;
+  /* Room for the scrollbar on every tab, so the page does not shift sideways
+   * between a short tab and a long one. */
+  scrollbar-gutter: stable;
 }
 
 * {
@@ -80,6 +83,14 @@ a:not([class]):hover {
 /* Buttons are pill-shaped. */
 .ds-button {
   border-radius: var(--ds-border-radius-full);
+}
+
+/* On touch screens, small buttons are at least 44px tall, so they are easy to
+ * hit with a thumb. Designsystemet's small size is about 42px. */
+@media (pointer: coarse) {
+  .ds-button[data-size="sm"] {
+    --dsc-button-size: max(var(--ds-size-12), 2.75rem);
+  }
 }
 
 :focus-visible {
