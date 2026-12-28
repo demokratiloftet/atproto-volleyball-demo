@@ -28,18 +28,27 @@ export type Live<T> = {
  * device comes back online. A failed refresh keeps the data shown.
  *
  * `parse` checks the response body. Pass a function that does not change
- * between renders, such as one declared at module level.
+ * between renders, such as one declared at module level. `onUnauthorized` is
+ * called when the server answers 401, such as when the session has ended.
  */
 export function useLive<T>(
   url: string,
   parse: (body: unknown) => T,
-  intervalMs = 60_000,
+  {
+    intervalMs = 60_000,
+    onUnauthorized,
+  }: { intervalMs?: number; onUnauthorized?: () => void } = {},
 ): Live<T> {
   const [state, setState] = useState<Loadable<T>>({ status: "loading" });
   const [updatedAt, setUpdatedAt] = useState<Date>();
   const [offline, setOffline] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const current = useRef<AbortController | null>(null);
+  // The latest one, without fetching again when it changes.
+  const unauthorized = useRef(onUnauthorized);
+  useEffect(() => {
+    unauthorized.current = onUnauthorized;
+  });
 
   const load = useCallback(async () => {
     current.current?.abort();
@@ -48,6 +57,7 @@ export function useLive<T>(
     setRefreshing(true);
     try {
       const response = await fetch(url, { signal: controller.signal });
+      if (response.status === 401) unauthorized.current?.();
       if (!response.ok) throw new Error(`${url}: ${response.status}`);
       const data = parse(await response.json());
       // Set by the service worker when it answered from its cache.

@@ -12,6 +12,9 @@ import {
   canPost,
   isMessageText,
 } from "atproto-groups";
+import type { ProfileNames } from "../lib/profile-names.ts";
+
+type Member = Extract<TeamResponse, { status: "member" }>["members"][number];
 
 type Team = Pick<HostedGroup, "did" | "read" | "locate"> & { name: string };
 
@@ -37,6 +40,8 @@ export type BoardAccess = {
   account: (did: string) => Promise<Account>;
   read: typeof readBoard;
   post: typeof postToBoard;
+  /** Display names for members, so they are shown by name. Optional. */
+  names?: ProfileNames;
 };
 
 /**
@@ -60,20 +65,27 @@ export async function readTeam(
   const group = await team?.read(viewer, account);
   if (!team || group?.status !== "member") return { status: "not-member" };
 
-  const board = await boardFor(team, access, account);
-  const handles = new Map(group.members.map((m) => [m.did, m.handle]));
+  const [board, names] = await Promise.all([
+    boardFor(team, access, account),
+    access.names?.(group.members.map((m) => m.did)) ??
+      Promise.resolve<Record<string, string>>({}),
+  ]);
+  const members: Member[] = group.members.map((member) =>
+    names[member.did] ? { ...member, name: names[member.did] } : member,
+  );
+  const shownAs = new Map(members.map((m) => [m.did, m.name ?? m.handle]));
   return {
     status: "member",
     did: team.did,
     name: team.name,
     teams: teams.map(({ did, name }) => ({ did, name })),
-    members: group.members,
+    members,
     board: board
       ? {
           canPost: canPost(group, board),
           messages: board.messages.map((message) => ({
             ...message,
-            author: handles.get(message.author) ?? message.author,
+            author: shownAs.get(message.author) ?? message.author,
           })),
         }
       : null,

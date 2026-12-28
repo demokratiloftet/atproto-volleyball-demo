@@ -1,0 +1,54 @@
+/* The login choices, stacked. */
+.login {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-size-4);
+}
+
+/* The field takes the full width; the button sits centred under it, like the
+ * Idrettens ID note above. */
+.devLogin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-size-2);
+}
+
+/* The handle field takes the full width, so its error message wraps less. */
+.handleField {
+  align-self: stretch;
+}
+
+.primary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-size-2);
+}
+
+.wide {
+  width: 100%;
+}
+
+.note {
+  margin: 0;
+  font-size: var(--ds-font-size-2);
+  color: var(--muted);
+  text-align: center;
+}
+
+/* A rule with words in its middle, between Idrettens ID and the dev login. */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-size-3);
+  margin: 0;
+  font-size: var(--ds-font-size-2);
+  color: var(--muted);
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--border);
+}

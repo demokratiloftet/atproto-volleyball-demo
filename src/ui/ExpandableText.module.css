@@ -1,0 +1,18 @@
+.text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+  overflow: hidden;
+}
+
+/* Lined up with the text above it. */
+.toggle {
+  margin-top: var(--ds-size-1);
+  margin-left: calc(-1 * var(--ds-size-3));
+}

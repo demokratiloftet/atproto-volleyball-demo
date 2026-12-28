@@ -2,10 +2,16 @@
 // gets them from atproto-info's `useInfoForContext`, already filtered by role
 // and grouped.
 
-import { Button, Card, Heading, Paragraph } from "@digdir/designsystemet-react";
-import { useState } from "react";
+import {
+  Button,
+  Card,
+  Chip,
+  Heading,
+  Paragraph,
+} from "@digdir/designsystemet-react";
+import { useId, useState } from "react";
 import type { InfoCard as InfoCardData, InfoSection } from "atproto-info";
-import { Notice, PageHeader, Tag } from "../ui/Page.tsx";
+import { AudienceTag, Notice, PageHeader } from "../ui/Page.tsx";
 import styles from "./InfoPage.module.css";
 
 type Props = {
@@ -14,6 +20,8 @@ type Props = {
   error?: boolean;
   /** Turns a role name from a card's `audience` into a label for the role tag. */
   roleLabel?: (role: string) => string;
+  /** The viewer's roles, so a card for them says "For deg som …". */
+  viewerRoles?: readonly string[];
   /** The address a card's "Kopier adresse" button copies, if it has one. */
   addressOf?: (card: InfoCardData) => string | undefined;
 };
@@ -23,8 +31,11 @@ export function InfoPage({
   loading = false,
   error = false,
   roleLabel = (role) => role,
+  viewerRoles = [],
   addressOf = () => undefined,
 }: Props) {
+  const idPrefix = useId();
+  const sectionId = (i: number) => `${idPrefix}-section-${i}`;
   return (
     <section>
       <PageHeader
@@ -39,35 +50,89 @@ export function InfoPage({
       ) : sections.length === 0 ? (
         <Notice kind="empty">Ingen praktisk informasjon ennå.</Notice>
       ) : (
-        sections.map(({ section, cards }) => (
-          <section key={section} className={styles.group}>
-            <Heading level={3} data-size="xs" className={styles.groupHead}>
-              {section}
-            </Heading>
-            <div className={styles.grid}>
-              {cards.map((card) => (
-                <InfoCard
-                  key={card.uri}
-                  card={card}
-                  roleLabel={roleLabel}
-                  address={addressOf(card)}
-                />
-              ))}
-            </div>
-          </section>
-        ))
+        <>
+          {sections.length > 1 && (
+            <SectionLinks
+              sections={sections.map(({ section }, i) => ({
+                title: section,
+                id: sectionId(i),
+              }))}
+            />
+          )}
+          {sections.map(({ section, cards }, i) => (
+            <section key={section} className={styles.group}>
+              <Heading
+                level={3}
+                data-size="xs"
+                id={sectionId(i)}
+                tabIndex={-1}
+                className={styles.groupHead}
+              >
+                {section}
+              </Heading>
+              <div className={styles.grid}>
+                {cards.map((card) => (
+                  <InfoCard
+                    key={card.uri}
+                    card={card}
+                    roleLabel={roleLabel}
+                    viewerRoles={viewerRoles}
+                    address={addressOf(card)}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
+        </>
       )}
     </section>
+  );
+}
+
+/**
+ * Shortcuts to the sections of a long page. Buttons, not links: the hash in
+ * the address is the app's tab, so "#section" would open another tab.
+ */
+function SectionLinks({
+  sections,
+}: {
+  sections: { title: string; id: string }[];
+}) {
+  const go = (id: string) => {
+    const heading = document.getElementById(id);
+    if (!heading) return;
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    heading.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "start",
+    });
+    // Screen readers and the keyboard continue from the section.
+    heading.focus({ preventScroll: true });
+  };
+  return (
+    <nav aria-label="Hopp til" className={styles.sectionLinks}>
+      <ul>
+        {sections.map(({ title, id }) => (
+          <li key={id}>
+            <Chip.Button onClick={() => go(id)}>{title}</Chip.Button>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
 function InfoCard({
   card: { value },
   roleLabel,
+  viewerRoles,
   address,
 }: {
   card: InfoCardData;
   roleLabel: (role: string) => string;
+  viewerRoles: readonly string[];
   address: string | undefined;
 }) {
   const { title, description, facts, links, audience } = value;
@@ -78,11 +143,11 @@ function InfoCard({
           <Heading level={4} data-size="2xs">
             {title}
           </Heading>
-          {audience !== undefined && audience.length > 0 && (
-            <Tag>
-              Kun for {audience.map(roleLabel).join(", ").toLowerCase()}
-            </Tag>
-          )}
+          <AudienceTag
+            audience={audience}
+            viewerRoles={viewerRoles}
+            label={roleLabel}
+          />
         </div>
 
         {description !== undefined && (

@@ -7,7 +7,7 @@ import {
   Spinner,
   Tag as DsTag,
 } from "@digdir/designsystemet-react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { roleLabel } from "../roles.ts";
 import { RefreshIcon } from "./icons.tsx";
 import styles from "./Page.module.css";
@@ -17,15 +17,24 @@ export function PageHeader({
   title,
   intro,
   action,
+  headingRef,
 }: {
   title: string;
   intro: string;
   action?: ReactNode;
+  /** To move focus to the heading, such as when what had it is gone. */
+  headingRef?: Ref<HTMLHeadingElement>;
 }) {
   return (
     <div className={styles.header}>
       <div className={styles.headerText}>
-        <Heading level={2} data-size="md">
+        <Heading
+          level={2}
+          data-size="md"
+          ref={headingRef}
+          tabIndex={headingRef ? -1 : undefined}
+          className={headingRef ? styles.focusTarget : undefined}
+        >
           {title}
         </Heading>
         <Paragraph className={styles.intro}>{intro}</Paragraph>
@@ -111,34 +120,55 @@ export function Tag({
  */
 export function audienceText(
   audience: readonly string[] | undefined,
-  viewerRole: string | undefined,
+  viewerRoles: readonly string[] = [],
   label: (role: string) => string = roleLabel,
 ): string | undefined {
   if (audience === undefined || audience.length === 0) return undefined;
-  if (viewerRole !== undefined && audience.includes(viewerRole)) {
-    return `For deg som ${label(viewerRole).toLowerCase()}`;
-  }
+  const own = audience.find((role) => viewerRoles.includes(role));
+  if (own !== undefined) return `For deg som ${label(own).toLowerCase()}`;
   return `Bare for ${audience.map(label).join(", ").toLowerCase()}`;
 }
 
 /** A tag with `audienceText`. Nothing if the content is for everyone. */
 export function AudienceTag({
   audience,
-  viewerRole,
+  viewerRoles,
+  label,
 }: {
   audience?: readonly string[];
-  viewerRole?: string;
+  viewerRoles?: readonly string[];
+  label?: (role: string) => string;
 }) {
-  const text = audienceText(audience, viewerRole);
+  const text = audienceText(audience, viewerRoles, label);
   return text === undefined ? null : <Tag>{text}</Tag>;
 }
 
-/** Marks a part of the app that is shown but not built yet. */
-export function ComingSoon({ children }: { children: ReactNode }) {
+/**
+ * In place of content there is none of yet, or that the viewer cannot see:
+ * what is missing, and what the place is for. Calm, like the "empty" Notice.
+ */
+export function EmptyState({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children: ReactNode;
+  /** What the viewer can do about it, such as a button. */
+  action?: ReactNode;
+}) {
   return (
-    <p className={styles.comingSoon}>
-      <Tag tone="neutral">Kommer</Tag> {children}
-    </p>
+    <div className={styles.emptyState}>
+      <Heading level={3} data-size="2xs">
+        {title}
+      </Heading>
+      <Paragraph data-size="sm" className={styles.emptyText}>
+        {children}
+      </Paragraph>
+      {action !== undefined && (
+        <div className={styles.emptyAction}>{action}</div>
+      )}
+    </div>
   );
 }
 

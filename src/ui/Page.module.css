@@ -43,7 +43,7 @@
   border-radius: var(--radius);
 }
 
-/* Long tags ("Kun for spiller, trener/lagleder, dommer") wrap inside their
+/* Long tags ("Bare for spiller, trener/lagleder, dommer") wrap inside their
  * card, where Designsystemet's Tag would keep them on one line. */
 .tag {
   width: auto;
@@ -58,10 +58,22 @@
   font-weight: 600;
 }
 
-.comingSoon {
-  margin: 0;
-  font-size: 0.9rem;
+/* EmptyState */
+.emptyState {
+  padding: var(--ds-size-8) var(--ds-size-6);
+  text-align: center;
+  border: var(--ds-border-width-default) dashed var(--border);
+  border-radius: var(--radius);
+}
+
+.emptyText {
+  margin: var(--ds-size-2) auto 0;
+  max-width: 32rem;
   color: var(--muted);
+}
+
+.emptyAction {
+  margin-top: var(--ds-size-4);
 }
 
 /* LiveStatus */
@@ -83,4 +95,10 @@
   margin: 0;
   color: var(--warning);
   font-weight: var(--ds-font-weight-medium);
+}
+
+/* A heading that takes focus from code, not from the user: no ring, as with
+ * the section headings on the info page. */
+.focusTarget:focus {
+  outline: none;
 }

@@ -1,5 +1,4 @@
-import { Card, Paragraph } from "@digdir/designsystemet-react";
-import { useEffect, useState } from "react";
+import { Card } from "@digdir/designsystemet-react";
 import {
   displayNameFor,
   parsePost,
@@ -9,9 +8,16 @@ import {
   type Profile,
 } from "atproto-posts";
 import type { KnowledgeResponse } from "../../server/api.ts";
-import type { Loadable } from "../ui/loadable.ts";
-import { Notice, PageHeader, TimeAgo } from "../ui/Page.tsx";
+import { roleLabel } from "../roles.ts";
+import { useLive } from "../ui/live.ts";
+import { reportSignedOut } from "../user/auth.tsx";
+import { ExpandableText } from "../ui/ExpandableText.tsx";
+import { CheckIcon } from "../ui/icons.tsx";
+import { LiveStatus, Notice, PageHeader, TimeAgo } from "../ui/Page.tsx";
 import styles from "./KnowledgeTab.module.css";
+
+// Posts here are advice, not news: checked every few minutes, not every one.
+const REFRESH_MS = 5 * 60_000;
 
 /**
  * Chronological feed of knowledge posts. Reads from `/api/knowledge-base`,
@@ -20,7 +26,11 @@ import styles from "./KnowledgeTab.module.css";
  * directly.
  */
 export function KnowledgeTab() {
-  const state = useKnowledgeResponse();
+  const { state, updatedAt, offline, refreshing, refresh } = useLive(
+    "/api/knowledge-base",
+    parseKnowledgeResponse,
+    { intervalMs: REFRESH_MS, onUnauthorized: reportSignedOut },
+  );
 
   return (
     <section>
@@ -33,67 +43,66 @@ export function KnowledgeTab() {
         <Notice kind="loading">Henter innlegg…</Notice>
       ) : state.status === "error" ? (
         <Notice kind="error">Kunne ikke hente innlegg</Notice>
-      ) : state.data.posts.length === 0 ? (
-        <Notice kind="empty">
-          Ingen innlegg ennå. Råd fra fagfolk dukker opp her.
-        </Notice>
       ) : (
-        <ol className={styles.feed}>
-          {state.data.posts.map((post) => (
-            <li key={post.uri} className={styles.item}>
-              <FeedPost
-                post={post}
-                profile={state.data.profiles[post.author]}
-              />
-            </li>
-          ))}
-        </ol>
+        <div className={styles.column}>
+          <LiveStatus
+            updatedAt={updatedAt}
+            offline={offline}
+            refreshing={refreshing}
+            onRefresh={refresh}
+          />
+          {state.data.posts.length === 0 ? (
+            <Notice kind="empty">
+              Ingen innlegg ennå. Råd fra fagfolk dukker opp her.
+            </Notice>
+          ) : (
+            <ol className={styles.feed}>
+              {state.data.posts.map((post) => (
+                <li key={post.uri} className={styles.item}>
+                  <FeedPost
+                    post={post}
+                    profile={state.data.profiles[post.author]}
+                    roles={state.data.roles[post.author] ?? []}
+                  />
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
       )}
     </section>
   );
 }
 
-function useKnowledgeResponse(): Loadable<KnowledgeResponse> {
-  const [state, setState] = useState<Loadable<KnowledgeResponse>>({
-    status: "loading",
-  });
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/knowledge-base", { signal: controller.signal })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((body: unknown) => {
-        if (!controller.signal.aborted)
-          setState({ status: "ready", data: parseKnowledgeResponse(body) });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setState({ status: "error" });
-      });
-    return () => controller.abort();
-  }, []);
-
-  return state;
-}
-
 function FeedPost({
   post,
   profile,
+  roles,
 }: {
   post: Post;
   profile: Profile | undefined;
+  roles: readonly string[];
 }) {
   const header = (
     <header className={styles.header}>
       <span className={styles.author} title={post.author}>
         {displayNameFor(profile, post.author)}
       </span>
+      {/* The roles the app has given the author: who is giving the advice. */}
+      {roles.length > 0 && (
+        <span className={styles.role}>
+          <CheckIcon className={styles.roleIcon} />
+          <span className="visually-hidden">Bekreftet rolle: </span>
+          {roles.map(roleLabel).join(", ")}
+        </span>
+      )}
       <span className={styles.dot} aria-hidden="true">
         ·
       </span>
       <TimeAgo iso={post.value.createdAt} />
     </header>
   );
-  const text = <Paragraph>{post.value.text}</Paragraph>;
+  const text = <ExpandableText>{post.value.text}</ExpandableText>;
   const image = post.value.image;
 
   if (image === undefined) {
@@ -136,7 +145,7 @@ function parseKnowledgeResponse(body: unknown): KnowledgeResponse {
   if (body === null || typeof body !== "object") {
     throw new Error("Expected a knowledge-base response object");
   }
-  const b = body as { posts?: unknown; profiles?: unknown };
+  const b = body as { posts?: unknown; profiles?: unknown; roles?: unknown };
   const posts = Array.isArray(b.posts)
     ? b.posts.flatMap(parsePostEnvelope)
     : [];
@@ -160,7 +169,19 @@ function parseKnowledgeResponse(body: unknown): KnowledgeResponse {
       }
     }
   }
-  return { posts, profiles };
+  const roles: Record<string, string[]> = {};
+  if (b.roles !== null && typeof b.roles === "object") {
+    for (const [did, list] of Object.entries(
+      b.roles as Record<string, unknown>,
+    )) {
+      if (!Array.isArray(list)) continue;
+      const names = list.filter(
+        (role): role is string => typeof role === "string" && role !== "",
+      );
+      if (names.length > 0) roles[did] = names;
+    }
+  }
+  return { posts, profiles, roles };
 }
 
 function parsePostEnvelope(item: unknown): Post[] {
