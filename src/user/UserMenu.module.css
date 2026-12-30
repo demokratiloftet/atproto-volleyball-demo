@@ -18,3 +18,10 @@
   max-width: 18rem;
   overflow-wrap: anywhere;
 }
+
+.menuRole {
+  margin-top: var(--ds-size-1);
+  font-size: var(--ds-font-size-1);
+  font-weight: 500;
+  color: var(--ds-color-accent-text-subtle);
+}

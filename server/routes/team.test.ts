@@ -237,4 +237,6 @@ test("members and authors are shown by name where they have one", async () => {
     ["Kari Trener", "player.test"],
   );
   assert.equal(body.board?.messages[0].author, "Kari Trener");
+  // The DID stays, for the page to tell the viewer's own messages apart.
+  assert.equal(body.board?.messages[0].authorDid, COACH);
 });

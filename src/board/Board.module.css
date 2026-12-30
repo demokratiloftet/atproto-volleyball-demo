@@ -32,8 +32,17 @@
   margin-top: 0.5rem;
 }
 
+/* Grey on every post, red only when pointed at or pressed: the red is for
+ * the moment of deleting, not for every card the organiser sees. */
 .deleteButton {
   margin-left: auto;
+}
+
+.deleteButton:hover,
+.deleteButton:active {
+  --dsc-button-color: var(--ds-color-danger-text-default);
+  --dsc-button-background--hover: var(--ds-color-danger-surface-hover);
+  --dsc-button-background--active: var(--ds-color-danger-surface-active);
 }
 
 .author {

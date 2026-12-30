@@ -7,14 +7,30 @@
   gap: 0.5rem;
 }
 
+/* The member list is placed beside the messages. The last row takes any extra
+ * height, so a long member list does not open a gap below the team name. */
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 16rem;
-  gap: 1.5rem;
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "head members"
+    "main members";
+  column-gap: 1.5rem;
   align-items: start;
 }
 
+.members {
+  grid-area: members;
+}
+
+.main {
+  grid-area: main;
+  min-width: 0;
+}
+
 .teamHead {
+  grid-area: head;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -64,11 +80,6 @@
   border-left: 4px solid var(--ds-color-info-base-default);
 }
 
-.messageText {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .messageMeta {
   display: flex;
   flex-wrap: wrap;
@@ -89,9 +100,11 @@
   padding: 0;
 }
 
+/* Each member: their initials, then name and role. */
 .member {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-size-3);
   padding: 0.4rem 0;
   border-bottom: 1px solid var(--border);
   font-size: 0.9rem;
@@ -99,6 +112,12 @@
 
 .member:last-child {
   border-bottom: 0;
+}
+
+.memberText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .memberName {
@@ -110,8 +129,63 @@
   color: var(--muted);
 }
 
+/* The faces under the team name, for phones only. */
+.faces {
+  display: none;
+}
+
+.faceStack {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Overlapping circles, each with a ring in the page colour between them. */
+.face {
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.face + .face {
+  margin-left: calc(var(--ds-size-2) * -1);
+}
+
+.faceMore {
+  margin-left: var(--ds-size-1);
+  font-size: var(--ds-font-size-1);
+  color: var(--muted);
+}
+
+/* The panel from the bottom: room for the home indicator, and a list that
+ * scrolls inside it when the team is large. */
+.sheet {
+  padding-bottom: calc(var(--ds-size-6) + env(safe-area-inset-bottom));
+  max-height: 80vh;
+}
+
 @media (max-width: 720px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas:
+      "head"
+      "main";
   }
+
+  .members,
+  .memberCount {
+    display: none;
+  }
+
+  .faces {
+    display: inline-flex;
+    gap: var(--ds-size-2);
+    margin-top: var(--ds-size-2);
+    margin-left: calc(var(--ds-size-2) * -1);
+  }
+}
+
+/* "Ny" and "Viktig" above a message. */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-size-2);
 }

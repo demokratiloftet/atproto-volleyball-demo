@@ -46,6 +46,7 @@
 }
 
 .tab {
+  position: relative;
   display: block;
   padding: 0.75rem 0;
   color: var(--text-soft);
@@ -62,6 +63,17 @@
   color: var(--primary);
   border-bottom-color: var(--primary);
   font-weight: 600;
+}
+
+/* New posts on a tab the viewer is not on: a dot after its name. */
+.newDot {
+  position: absolute;
+  top: 0.7rem;
+  right: -0.6rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--ds-color-danger-base-default);
 }
 
 /* Icons and short labels are for the bottom bar on phones. */
@@ -102,8 +114,12 @@
 @media (max-width: 720px) {
   /* A compact header on phones leaves more of the screen for content. With
    * viewport-fit=cover the page runs under the status bar, so the header
-   * makes room for it. */
+   * makes room for it. It stays at the top while scrolling, so the account
+   * menu, with "Logg ut", is always one tap away. */
   .header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
     padding: calc(var(--ds-size-3) + env(safe-area-inset-top)) 0
       var(--ds-size-3);
   }
@@ -128,6 +144,18 @@
     border-bottom: 0;
     border-top: var(--ds-border-width-default) solid var(--border);
     padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* Hidden while typing: the keyboard takes the bottom of the screen, and on
+   * Android the bar would sit on top of it, over the form's buttons. */
+  :global(
+      body:has(
+        textarea:focus,
+        input:focus:not([type="checkbox"], [type="radio"])
+      )
+    )
+    .tabs {
+    display: none;
   }
 
   .tabs .tabList {
@@ -159,6 +187,14 @@
 
   .tab[aria-current="page"] {
     border-top-color: var(--primary);
+  }
+
+  /* On the icon's top right corner, with a ring so it stands off it. */
+  .newDot {
+    top: var(--ds-size-2);
+    right: auto;
+    left: calc(50% + var(--ds-size-1));
+    box-shadow: 0 0 0 2px var(--surface);
   }
 
   .tabIcon {

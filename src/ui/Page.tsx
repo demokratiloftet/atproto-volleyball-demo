@@ -9,6 +9,7 @@ import {
 } from "@digdir/designsystemet-react";
 import type { ReactNode, Ref } from "react";
 import { roleLabel } from "../roles.ts";
+import { useOnline } from "./live.ts";
 import { RefreshIcon } from "./icons.tsx";
 import styles from "./Page.module.css";
 
@@ -89,6 +90,8 @@ const TONES = {
   pinned: { color: "neutral", variant: "outline", solid: false },
   neutral: { color: "neutral", variant: "default", solid: false },
   success: { color: "success", variant: "default", solid: false },
+  /** A post the viewer has not seen before. */
+  new: { color: "success", variant: "default", solid: false },
   waiting: { color: "neutral", variant: "outline", solid: false },
 } as const;
 
@@ -228,8 +231,10 @@ function updatedText(date: Date): string {
 }
 
 /**
- * When live content was last updated, and a button to update it now. Offline
- * it says so, so old content is not taken for current.
+ * When live content was last updated, and a button to update it now. When the
+ * server could not be reached it says so, so old content is not taken for
+ * current. When the device has no network at all the app's banner already
+ * says "Du er frakoblet", so this only says when it was updated.
  */
 export function LiveStatus({
   updatedAt,
@@ -242,14 +247,20 @@ export function LiveStatus({
   refreshing: boolean;
   onRefresh: () => void;
 }) {
+  const online = useOnline();
   const time = updatedAt === undefined ? "" : ` ${updatedText(updatedAt)}`;
+  const unreachable = offline && online;
   return (
     <div className={styles.live}>
       <Paragraph
         data-size="sm"
-        className={offline ? styles.liveOffline : styles.liveText}
+        className={unreachable ? styles.liveOffline : styles.liveText}
       >
-        {offline ? `Frakoblet · sist oppdatert${time}` : `Oppdatert${time}`}
+        {unreachable
+          ? `Frakoblet · sist oppdatert${time}`
+          : offline
+            ? `Sist oppdatert${time}`
+            : `Oppdatert${time}`}
       </Paragraph>
       <Button
         variant="tertiary"
