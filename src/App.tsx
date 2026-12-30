@@ -11,6 +11,7 @@ import { Notice } from "./ui/Page.tsx";
 import { BellIcon, BookIcon, InfoIcon, UsersIcon } from "./ui/icons.tsx";
 import { Alert, Heading } from "@digdir/designsystemet-react";
 import { useOnline } from "./ui/live.ts";
+import { type Watched, useUnseenTabs } from "./unseen-tabs.ts";
 import styles from "./App.module.css";
 
 // On phones the tabs are a bar at the bottom of the screen, with an icon and
@@ -41,6 +42,10 @@ export function App() {
   const [{ tab, detail }, setPlace] = useState(placeFromHash);
   const online = useOnline();
   const { state: auth } = useAuth();
+  const unseen = useUnseenTabs(
+    auth.kind === "signed-in" ? auth.did : undefined,
+    tab,
+  );
 
   useEffect(() => {
     const onHashChange = () => setPlace(placeFromHash());
@@ -107,6 +112,12 @@ export function App() {
                 <span className={styles.tabLabel}>{label}</span>
                 {/* Only one label is displayed, so only it is read out. */}
                 <span className={styles.tabShort}>{short}</span>
+                {unseen[id as Watched] && (
+                  <>
+                    <span className={styles.newDot} aria-hidden="true" />
+                    <span className="visually-hidden">, nye beskjeder</span>
+                  </>
+                )}
               </a>
             </li>
           ))}

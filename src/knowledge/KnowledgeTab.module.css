@@ -32,16 +32,28 @@
 /* The author's role, in the accent colour of the role tags elsewhere. */
 .role {
   display: inline-flex;
-  align-items: center;
+  /* Baseline, so "Arrangør" sits on the same line as the name; the seal is
+   * centred on its own, as it has no baseline of its own. */
+  align-items: baseline;
   gap: 0.2rem;
   color: var(--ds-color-accent-text-subtle);
   font-weight: 500;
 }
 
+/* A small filled seal in the colour of the role: the tick is cut out of it in
+ * the page's background colour, so it reads in light and dark mode. */
 .roleIcon {
-  width: 1em;
-  height: 1em;
+  box-sizing: border-box;
+  width: 1.05em;
+  height: 1.05em;
+  padding: 0.18em;
+  margin-right: 0.1em;
   flex-shrink: 0;
+  align-self: center;
+  border-radius: 50%;
+  background: var(--ds-color-accent-text-subtle);
+  color: var(--ds-color-neutral-background-default);
+  stroke-width: 3.5;
 }
 
 .dot {

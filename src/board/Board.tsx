@@ -3,6 +3,9 @@ import type { Announcement } from "../../server/api.ts";
 import { useReturnFocus } from "../ui/focus.ts";
 import { currentRoles } from "../roles.ts";
 import { useLive } from "../ui/live.ts";
+import { useNewPosts } from "../ui/seen.ts";
+import { hasDraft, useDraft } from "../ui/draft.ts";
+import { DiscardDialog } from "../ui/DiscardDialog.tsx";
 import { reportSignedOut, useAuth } from "../user/auth.tsx";
 import {
   AudienceTag,
@@ -72,13 +75,23 @@ export function Board() {
     auth.kind === "signed-in" && grants
       ? hasRole(grants, { subject: auth.did, role: "arrangor" })
       : false;
-  const [composing, setComposing] = useState(false);
+  // A post started earlier, and left to check something on another tab,
+  // opens again where it was.
+  const draftKey = `${auth.kind === "signed-in" ? auth.did : ""}:tavle`;
+  const [composing, setComposing] = useState(() => hasDraft(draftKey));
   const viewerRoles = currentRoles(
     grants,
     auth.kind === "signed-in" ? auth.did : undefined,
   );
 
   const newButton = useReturnFocus<HTMLButtonElement>(composing);
+
+  // Posts by others since the viewer was last here are marked "Ny".
+  const isNew = useNewPosts(
+    auth.kind === "signed-in" ? auth.did : undefined,
+    "tavle",
+    state.status === "ready" ? state.data.map(dated) : undefined,
+  );
 
   // Posts deleted here: gone at once, before the board is read again. The
   // delete button that had focus is gone with its post, so focus goes to the
@@ -112,7 +125,12 @@ export function Board() {
         headingRef={heading}
         action={
           isAdmin && !composing ? (
-            <Button ref={newButton} onClick={() => setComposing(true)}>
+            <Button
+              ref={newButton}
+              // The navy of the page header, so the main action matches it.
+              data-color="brand1"
+              onClick={() => setComposing(true)}
+            >
               Ny beskjed
             </Button>
           ) : undefined
@@ -121,6 +139,7 @@ export function Board() {
 
       {isAdmin && composing && (
         <PublishForm
+          draftKey={draftKey}
           onPublished={() => {
             setComposing(false);
             refresh();
@@ -145,6 +164,7 @@ export function Board() {
             items={state.data.filter((item) => !removed.has(item.uri))}
             isAdmin={isAdmin}
             viewerRoles={viewerRoles}
+            isNew={(item) => isNew(dated(item))}
             onDeleted={onDeleted}
           />
         </>
@@ -153,17 +173,50 @@ export function Board() {
   );
 }
 
+/** An announcement's author is its DID. */
+const dated = (item: BoardItem) => ({
+  createdAt: item.createdAt,
+  authorDid: item.author,
+});
+
 const MAX_IMAGE_BYTES = 2_000_000;
 const IMAGE_TYPES = "image/jpeg,image/png,image/webp";
 
+/**
+ * What went wrong with a publish or an image upload, in Norwegian, from the
+ * server's answer. The server's own error text is English, for developers.
+ */
+class PublishError extends Error {
+  constructor(status: number) {
+    super(
+      status === 413
+        ? "Bildet er større enn 2 MB. Velg et mindre bilde."
+        : status === 415
+          ? "Bildet må være JPG, PNG eller WebP."
+          : status === 401
+            ? "Du er ikke logget inn lenger. Logg inn på nytt for å publisere."
+            : status === 403
+              ? "Du har ikke lov til å publisere på oppslagstavla."
+              : "Kunne ikke publisere beskjeden. Prøv igjen om litt.",
+    );
+  }
+}
+
+const OFFLINE_TEXT =
+  "Fikk ikke kontakt med serveren. Sjekk at du er på nett, og prøv igjen.";
+
 function PublishForm({
+  draftKey,
   onPublished,
   onCancel,
 }: {
+  /** Where the text is kept until it is published or thrown away. */
+  draftKey: string;
   onPublished: () => void;
   onCancel: () => void;
 }) {
-  const [text, setText] = useState("");
+  const [text, setText, clearText] = useDraft(draftKey);
+  const [discarding, setDiscarding] = useState(false);
   const [image, setImage] = useState<File | null>(null);
   const [alt, setAlt] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -203,12 +256,7 @@ function PublishForm({
           headers: { "Content-Type": image.type },
           body: image,
         });
-        if (!upload.ok) {
-          const body = (await upload.json().catch(() => ({}))) as {
-            error?: string;
-          };
-          throw new Error(body.error ?? "Bildeopplasting feilet");
-        }
+        if (!upload.ok) throw new PublishError(upload.status);
         const { blob } = (await upload.json()) as { blob: unknown };
         imagePayload = { blob, alt: alt.trim() };
       }
@@ -220,18 +268,14 @@ function PublishForm({
           ...(imagePayload ? { image: imagePayload } : {}),
         }),
       });
-      if (!r.ok) {
-        const body = (await r.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? "Publisering feilet");
-      }
-      setText("");
+      if (!r.ok) throw new PublishError(r.status);
+      clearText();
       setImage(null);
       setAlt("");
       onPublished();
     } catch (e) {
-      setError({
-        text: e instanceof Error ? e.message : "Publisering feilet",
-      });
+      // A failed fetch, rather than an answer: no network, most likely.
+      setError({ text: e instanceof PublishError ? e.message : OFFLINE_TEXT });
     } finally {
       setSubmitting(false);
     }
@@ -285,13 +329,35 @@ function PublishForm({
         )}
 
         <div className={styles.publishActions}>
-          <Button type="submit" disabled={!text.trim()} loading={submitting}>
+          <Button
+            type="submit"
+            data-color="brand1"
+            disabled={!text.trim()}
+            loading={submitting}
+          >
             {submitting ? "Publiserer…" : "Publiser"}
           </Button>
-          <Button type="button" variant="secondary" onClick={onCancel}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() =>
+              text.trim() || image ? setDiscarding(true) : onCancel()
+            }
+          >
             Avbryt
           </Button>
         </div>
+        <DiscardDialog
+          open={discarding}
+          onKeep={() => setDiscarding(false)}
+          onDiscard={() => {
+            setDiscarding(false);
+            clearText();
+            setImage(null);
+            setAlt("");
+            onCancel();
+          }}
+        />
       </form>
     </Card>
   );
@@ -399,11 +465,13 @@ function Posts({
   items,
   isAdmin,
   viewerRoles,
+  isNew,
   onDeleted,
 }: {
   items: BoardItem[];
   isAdmin: boolean;
   viewerRoles: readonly string[];
+  isNew: (item: BoardItem) => boolean;
   /** `next` is the post shown after it, or else before it, if any. */
   onDeleted: (uri: string, next?: string) => void;
 }) {
@@ -430,6 +498,7 @@ function Posts({
           item={item}
           isAdmin={isAdmin}
           viewerRoles={viewerRoles}
+          isNew={isNew(item)}
           onDeleted={(uri) => {
             const at = sorted.findIndex((post) => post.uri === uri);
             onDeleted(uri, (sorted[at + 1] ?? sorted[at - 1])?.uri);
@@ -444,11 +513,14 @@ function Post({
   item,
   isAdmin,
   viewerRoles,
+  isNew,
   onDeleted,
 }: {
   item: BoardItem;
   isAdmin: boolean;
   viewerRoles: readonly string[];
+  /** Not seen by the viewer before. */
+  isNew: boolean;
   onDeleted: (uri: string) => void;
 }) {
   const [confirming, setConfirming] = useState(false);
@@ -457,10 +529,12 @@ function Post({
     <Card asChild className={item.important ? styles.important : undefined}>
       {/* Focusable from code only: where focus goes after a delete. */}
       <article data-post={item.uri} tabIndex={-1}>
-        {(item.pinned === true ||
+        {(isNew ||
+          item.pinned === true ||
           item.important === true ||
           (item.audience?.length ?? 0) > 0) && (
           <div className={styles.tags}>
+            {isNew && <Tag tone="new">Ny</Tag>}
             {item.pinned && <Tag tone="pinned">Festet</Tag>}
             {item.important && <Tag tone="important">Viktig</Tag>}
             <AudienceTag audience={item.audience} viewerRoles={viewerRoles} />
@@ -489,7 +563,7 @@ function Post({
           {isAdmin && (
             <Button
               variant="tertiary"
-              data-color="danger"
+              data-color="neutral"
               data-size="sm"
               icon
               onClick={() => setConfirming(true)}

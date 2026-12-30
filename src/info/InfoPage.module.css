@@ -74,6 +74,11 @@
 }
 
 @media (max-width: 720px) {
+  /* On phones the tabs are at the bottom; clear the sticky header instead. */
+  .groupHead {
+    scroll-margin-top: calc(var(--ds-size-18) + env(safe-area-inset-top));
+  }
+
   .grid {
     grid-template-columns: 1fr;
   }

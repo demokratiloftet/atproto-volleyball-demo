@@ -86,6 +86,7 @@ export async function readTeam(
           messages: board.messages.map((message) => ({
             ...message,
             author: shownAs.get(message.author) ?? message.author,
+            authorDid: message.author,
           })),
         }
       : null,

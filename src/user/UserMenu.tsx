@@ -3,11 +3,14 @@
 // way in here.
 
 import { Avatar, Dropdown } from "@digdir/designsystemet-react";
+import { useGrants } from "atproto-roles/client";
+import { currentRoles, roleLabel } from "../roles.ts";
 import { displayName, initials, signOut, useAuth } from "./auth.tsx";
 import styles from "./UserMenu.module.css";
 
 export function UserMenu() {
   const { state } = useAuth();
+  const { grants } = useGrants();
 
   if (state.kind !== "signed-in") return null;
 
@@ -16,6 +19,9 @@ export function UserMenu() {
   const name = displayName(state);
   // The handle under the name, when there is a name to put it under.
   const handle = state.me?.name !== undefined ? state.me.handle : undefined;
+  // The roles held now, such as "Spiller": they are why some cards say "For
+  // deg som spiller", and why only some people can post.
+  const roles = currentRoles(grants, state.did).map(roleLabel).join(", ");
   return (
     <Dropdown.TriggerContext>
       <Dropdown.Trigger
@@ -35,6 +41,9 @@ export function UserMenu() {
             {name ?? "deg"}
             {handle !== undefined && (
               <span className={styles.menuDetail}>{handle}</span>
+            )}
+            {roles !== "" && (
+              <span className={styles.menuRole}>Rolle: {roles}</span>
             )}
           </span>
         </Dropdown.Heading>

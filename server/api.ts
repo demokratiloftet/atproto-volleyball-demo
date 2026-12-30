@@ -74,6 +74,8 @@ export type TeamResponse =
         messages: {
           uri: string;
           author: string;
+          /** The author's DID, to tell the viewer's own messages apart. */
+          authorDid: string;
           text: string;
           important: boolean;
           createdAt: string;

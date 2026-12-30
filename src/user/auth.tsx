@@ -14,6 +14,7 @@ import {
 } from "react";
 import type { MeResponse } from "../../server/api.ts";
 import { clearOfflineData } from "../pwa.ts";
+import { clearDrafts } from "../ui/draft.ts";
 
 export type AuthState =
   | { kind: "loading" }
@@ -152,12 +153,14 @@ export function useAuth(): Auth {
 }
 
 /**
- * Logs out, removes what the app kept for offline use, and reloads, so nothing
- * that only the signed-in user may see is left on the page.
+ * Logs out, removes what the app kept for offline use and any unsent drafts,
+ * and reloads, so nothing that only the signed-in user may see is left on the
+ * page.
  */
 export async function signOut(): Promise<void> {
   await fetch("/auth/logout", { method: "POST" }).catch(() => undefined);
   await clearOfflineData();
+  clearDrafts();
   window.location.reload();
 }
 
@@ -195,13 +198,22 @@ export function initials(state: AuthState): string {
   if (state.kind !== "signed-in") return "";
   const name = state.me?.name;
   if (name) {
-    const words = name.split(/\s+/).filter(Boolean);
-    const letters = [words[0], words.length > 1 ? words.at(-1) : undefined]
-      .map((word) => word?.[0])
-      .join("");
-    if (letters) return letters.toUpperCase();
+    const letters = nameInitials(name);
+    if (letters) return letters;
   }
   return (state.me?.handle?.[0] ?? "").toUpperCase();
+}
+
+/**
+ * The first letters of the first and last word of `name`, in capitals:
+ * "Alice Arrangør" is "AA", "bob.test" is "B". Empty for an empty name.
+ */
+export function nameInitials(name: string): string {
+  const words = name.split(/\s+/).filter(Boolean);
+  return [words[0], words.length > 1 ? words.at(-1) : undefined]
+    .map((word) => word?.[0])
+    .join("")
+    .toUpperCase();
 }
 
 // Where the user was when they went to log in, so they come back there. The
